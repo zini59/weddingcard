@@ -635,10 +635,11 @@
     var inv = CFG.invitation;
     el('sec-invitation').innerHTML =
       eyebrow('INVITATION', '초대의 글') +
+      (inv.quote ?
       '<blockquote class="quote reveal">' +
         '<p class="quote__text">' + esc(inv.quote) + '</p>' +
         (inv.quoteBy ? '<cite class="quote__by">' + esc(inv.quoteBy) + '</cite>' : '') +
-      '</blockquote>' +
+      '</blockquote>' : '') +
       '<div class="divider reveal" aria-hidden="true"></div>' +
       '<p class="letter reveal">' + esc(inv.message) + '</p>' +
       '<div class="parents reveal">' +
