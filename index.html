@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YEGENIE STUDIO — 모바일 청첩장</title>
+<meta name="description" content="종이 같은 결의 모바일 청첩장. 폰에서 바로 편집하고, 고유 주소로 발행하고, 참석 응답은 표로 받으세요.">
+<meta property="og:title" content="YEGENIE STUDIO — 모바일 청첩장">
+<meta property="og:description" content="두 사람의 첫날을, 한 장의 종이처럼.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Noto+Serif+KR:wght@200;300;400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --paper:#FDFCF8; --paper-2:#F6F2E9; --ink:#1F1D1A; --ink-soft:#494440;
+    --ink-mute:#6E675F; --line:rgba(31,29,26,.13); --line-soft:rgba(31,29,26,.07);
+    --accent:#A98A54; --accent-soft:rgba(169,138,84,.12);
+    --serif:'Cormorant Garamond','Times New Roman',serif;
+    --serif-kr:'Noto Serif KR','AppleMyeongjo','Batang',serif;
+    --script:'Pinyon Script',cursive;
+    --sans:'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper); color:var(--ink); font-family:var(--sans);
+    -webkit-font-smoothing:antialiased; line-height:1.7; letter-spacing:-.01em;
+  }
+  a{color:inherit;text-decoration:none}
+  img{max-width:100%;display:block}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+
+  /* header */
+  .site-head{position:sticky;top:0;z-index:20;background:rgba(253,252,248,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line-soft)}
+  .site-head__in{display:flex;align-items:center;justify-content:space-between;height:68px}
+  .brand{display:flex;flex-direction:column;line-height:1.15}
+  .brand b{font-family:var(--serif);font-weight:500;font-size:17px;letter-spacing:.16em}
+  .brand small{font-size:9.5px;letter-spacing:.22em;color:var(--ink-mute)}
+  .site-nav{display:flex;align-items:center;gap:26px;font-size:13px;color:var(--ink-soft)}
+  .site-nav a:hover{color:var(--ink)}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    font-family:var(--sans);font-size:13.5px;letter-spacing:.02em;line-height:1;
+    padding:14px 24px;border-radius:2px;border:1px solid var(--ink);cursor:pointer;
+    background:transparent;color:var(--ink);transition:background .2s,color .2s,border-color .2s;
+  }
+  .btn:hover{background:var(--ink);color:var(--paper)}
+  .btn--fill{background:var(--ink); color:var(--paper)}
+  .btn--fill:hover{background:#000;color:#fff}
+  .btn--sm{padding:11px 18px;font-size:12.5px}
+  .btn--line{border-color:var(--line)}
+
+  /* hero */
+  .hero{padding:86px 0 64px;border-bottom:1px solid var(--line-soft)}
+  .hero__grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+  .eyebrow{font-family:var(--serif);font-size:11.5px;letter-spacing:.34em;color:var(--accent);text-transform:uppercase}
+  .hero h1{
+    margin:20px 0 0;font-family:var(--serif-kr);font-weight:300;font-size:clamp(32px,4.4vw,52px);
+    line-height:1.32;letter-spacing:-.02em;
+  }
+  .hero h1 em{font-style:normal;font-family:var(--script);font-size:1.12em;color:var(--accent)}
+  .hero p.lead{margin:22px 0 0;font-size:15px;color:var(--ink-soft);max-width:430px}
+  .hero__actions{display:flex;gap:12px;margin-top:34px;flex-wrap:wrap}
+
+  /* phone */
+  .phone-stage{display:flex;justify-content:center;position:relative}
+  .phone-stage::before{
+    content:"";position:absolute;inset:6% 4% 10%;background:var(--paper-2);
+    border-radius:50% 50% 46% 54%/48% 44% 56% 52%;filter:blur(2px);
+  }
+  .phone{
+    position:relative;width:286px;height:592px;border-radius:42px;background:#141312;
+    padding:9px;box-shadow:0 30px 70px -30px rgba(0,0,0,.5),0 2px 0 rgba(255,255,255,.5) inset;
+  }
+  .phone__screen{
+    width:100%;height:100%;border-radius:34px;overflow:hidden;background:#0C0B0A;
+    display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+    padding:44px 22px 30px;text-align:center;color:#F4EFE6;
+  }
+  .phone__screen img{width:100%;aspect-ratio:1/1.15;object-fit:cover;filter:saturate(.85) contrast(1.02);border-radius:1px}
+  .phone__names{font-family:var(--serif);font-size:13px;letter-spacing:.3em;color:#EDE4D4}
+  .phone__date{font-size:9.5px;letter-spacing:.24em;color:#B9AE9B}
+  .phone__amp{font-family:var(--script);font-size:26px;color:#D4B982;line-height:1}
+
+  /* sections */
+  .section{padding:78px 0;border-bottom:1px solid var(--line-soft)}
+  .section h2{margin:14px 0 0;font-family:var(--serif-kr);font-weight:300;font-size:clamp(23px,2.6vw,31px);letter-spacing:-.02em}
+  .section p.sub{margin:12px 0 0;color:var(--ink-mute);font-size:14px}
+
+  .feat{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:40px}
+  .feat__card{border:1px solid var(--line);background:#fff;padding:28px 26px 30px;border-radius:3px}
+  .feat__no{font-family:var(--serif);font-size:12px;letter-spacing:.3em;color:var(--accent)}
+  .feat__card h3{margin:14px 0 8px;font-family:var(--serif-kr);font-weight:400;font-size:17px}
+  .feat__card p{margin:0;font-size:13px;color:var(--ink-mute);line-height:1.75}
+
+  .themes{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:38px}
+  .theme{border:1px solid var(--line);border-radius:3px;overflow:hidden;background:#fff}
+  .theme__sw{height:92px;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:11px;letter-spacing:.24em}
+  .theme__cap{padding:11px 12px 13px;font-size:12px;color:var(--ink-soft);border-top:1px solid var(--line-soft)}
+  .theme__cap small{display:block;color:var(--ink-mute);font-size:10.5px;margin-top:2px;letter-spacing:0}
+
+  .openings{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+  .chip{font-size:12px;color:var(--ink-soft);border:1px solid var(--line);border-radius:999px;padding:7px 14px;background:#fff}
+
+  /* pricing */
+  .price-wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:26px;margin-top:40px;align-items:stretch}
+  .price{border:1px solid var(--ink);background:#fff;padding:36px 34px;border-radius:3px;display:flex;flex-direction:column}
+  .price__label{font-family:var(--serif);font-size:11.5px;letter-spacing:.3em;color:var(--accent)}
+  .price h3{margin:14px 0 0;font-family:var(--serif-kr);font-weight:300;font-size:26px}
+  .price__amount{margin:18px 0 0;font-family:var(--serif);font-size:32px;letter-spacing:.02em}
+  .price__amount small{font-family:var(--sans);font-size:12px;color:var(--ink-mute);letter-spacing:0;margin-left:6px}
+  .price ul{margin:20px 0 0;padding:0;list-style:none;font-size:13px;color:var(--ink-soft)}
+  .price li{padding:9px 0;border-top:1px solid var(--line-soft);display:flex;gap:10px}
+  .price li::before{content:"—";color:var(--accent)}
+  .price .btn{margin-top:28px;align-self:flex-start}
+  .price-note{border:1px solid var(--line);border-radius:3px;padding:34px;background:var(--paper-2);display:flex;flex-direction:column;justify-content:center}
+  .price-note h4{margin:0 0 10px;font-family:var(--serif-kr);font-weight:400;font-size:15px}
+  .price-note p{margin:0 0 10px;font-size:13px;color:var(--ink-mute)}
+  .price-note p:last-child{margin-bottom:0}
+
+  /* footer */
+  .site-foot{padding:54px 0 64px;text-align:center}
+  .site-foot b{font-family:var(--serif);font-weight:500;letter-spacing:.22em;font-size:13px}
+  .site-foot p{margin:10px 0 0;font-size:11px;letter-spacing:.14em;color:var(--ink-mute)}
+
+  @media (max-width:900px){
+    .hero{padding:56px 0 44px}
+    .hero__grid{grid-template-columns:1fr;gap:44px}
+    .hero p.lead{max-width:none}
+    .feat{grid-template-columns:1fr}
+    .themes{grid-template-columns:repeat(2,1fr)}
+    .price-wrap{grid-template-columns:1fr}
+    .site-nav a:not(.btn){display:none}
+    .phone{width:250px;height:520px}
+  }
+  @media (max-width:420px){
+    .wrap{padding:0 18px}
+    .hero h1{font-size:30px}
+    .btn{padding:13px 18px;font-size:13px}
+    .phone{width:228px;height:474px;border-radius:36px}
+    .phone__screen{padding:34px 16px 22px;border-radius:28px}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap site-head__in">
+    <a class="brand" href="index.html">
+      <b>YEGENIE STUDIO</b>
+      <small>MOBILE WEDDING INVITATION</small>
+    </a>
+    <nav class="site-nav">
+      <a href="#templates">템플릿</a>
+      <a href="#price">가격</a>
+      <a href="demo/index.html">데모 보기</a>
+      <a class="btn btn--fill btn--sm" href="login.html">시작하기</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap hero__grid">
+      <div>
+        <p class="eyebrow">Invitation, made by you</p>
+        <h1>두 사람의 첫날을,<br><em>한 장의 종이</em>처럼</h1>
+        <p class="lead">
+          폰에서 바로 편집하고, 고유 주소로 발행하세요.<br>
+          참석 응답과 방명록은 한곳에 모여 표로 정리됩니다.
+        </p>
+        <div class="hero__actions">
+          <a class="btn btn--fill" href="login.html">청첩장 만들기</a>
+          <a class="btn btn--line" href="demo/index.html">템플릿 미리보기</a>
+        </div>
+      </div>
+      <div class="phone-stage" aria-hidden="true">
+        <div class="phone">
+          <div class="phone__screen">
+            <div>
+              <p class="eyebrow" style="font-size:8px;letter-spacing:.3em;color:#B99C64">THE WEDDING OF</p>
+              <div style="margin-top:14px"><img src="template/assets/photos/cover.jpg" alt=""></div>
+            </div>
+            <div>
+              <div class="phone__names">김도윤 <span class="phone__amp">&amp;</span> 이하윤</div>
+              <p class="phone__date" style="margin-top:12px">2027. 05. 15 SAT · PM 1:00</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <p class="eyebrow">Editor</p>
+      <h2>편집기는 아워스페이퍼처럼</h2>
+      <p class="sub">왼쪽에 폰 화면, 오른쪽에 항목별 카드. 고치는 즉시 청첩장에 반영됩니다.</p>
+      <div class="feat">
+        <article class="feat__card">
+          <span class="feat__no">01</span>
+          <h3>12개 항목 탭</h3>
+          <p>메인·초대 문구·달력·갤러리·예식 안내·RSVP·방명록·마음 전하기·테마까지 카드로 정리했습니다.</p>
+        </article>
+        <article class="feat__card">
+          <span class="feat__no">02</span>
+          <h3>항목 구성</h3>
+          <p>드래그로 순서를 바꾸고 토글로 보일 항목을 고릅니다. 입력은 1.5초 뒤 자동 저장됩니다.</p>
+        </article>
+        <article class="feat__card">
+          <span class="feat__no">03</span>
+          <h3>고유 주소로 발행</h3>
+          <p>원하는 주소를 직접 정하고 발행하면 링크 하나로 초대할 수 있습니다. 주소는 중복 검사합니다.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="templates">
+    <div class="wrap">
+      <p class="eyebrow">Templates</p>
+      <h2>다섯 가지 종이, 여덟 가지 첫 장면</h2>
+      <p class="sub">금속 광택 없이, 종이 결과 그림자로만 입체를 냅니다.</p>
+      <div class="themes">
+        <div class="theme">
+          <div class="theme__sw" style="background:#141312;color:#D4B982">DARK</div>
+          <div class="theme__cap">다크<small>딥 차콜 · 샴페인 골드</small></div>
+        </div>
+        <div class="theme">
+          <div class="theme__sw" style="background:#FDFCF9;color:#B99C64;border-bottom:1px solid var(--line-soft)">LIGHT</div>
+          <div class="theme__cap">라이트<small>웜 화이트 · 차콜</small></div>
+        </div>
+        <div class="theme">
+          <div class="theme__sw" style="background:#3B0D17;color:#E7C98B">WINE</div>
+          <div class="theme__cap">와인<small>버건디 벨벳 · 앤티크 골드</small></div>
+        </div>
+        <div class="theme">
+          <div class="theme__sw" style="background:#F7F7F5;color:#6B6F74;border-bottom:1px solid var(--line-soft)">GRAY</div>
+          <div class="theme__cap">그레이<small>저채도 에디토리얼</small></div>
+        </div>
+        <div class="theme">
+          <div class="theme__sw" style="background:#E6F0DF;color:#4B5D43">MINT</div>
+          <div class="theme__cap">민트<small>세이지 · 앤티크 브라스</small></div>
+        </div>
+      </div>
+      <div class="openings">
+        <span class="chip">엠보싱 프레임</span><span class="chip">편지 봉투</span>
+        <span class="chip">리본 레터</span><span class="chip">콘택트 시트</span>
+        <span class="chip">폴라로이드</span><span class="chip">레이스 리본</span>
+        <span class="chip">시어 드레이프</span><span class="chip">링 바인더</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="price">
+    <div class="wrap">
+      <p class="eyebrow">Pricing</p>
+      <h2>만들어 보고, 마음에 들면 발행하세요</h2>
+      <div class="price-wrap">
+        <div class="price">
+          <span class="price__label">INVITATION</span>
+          <h3>발행권 1장</h3>
+          <p class="price__amount">가격 준비 중<small>곧 안내드릴게요</small></p>
+          <ul>
+            <li>청첩장 1건 · 원하는 주소로 발행</li>
+            <li>테마 5종 · 오프닝 8종 · 클로징 3종</li>
+            <li>참석 응답 · 방명록 · 마음 전하기</li>
+            <li>응답 엑셀(CSV) 내려받기</li>
+          </ul>
+          <a class="btn btn--fill" href="login.html">먼저 만들어 보기</a>
+        </div>
+        <div class="price-note">
+          <h4>이렇게 진행돼요</h4>
+          <p>1. 이메일로 가입하고 청첩장을 하나 만듭니다.</p>
+          <p>2. 편집기에서 이름·날짜·사진·계좌를 채웁니다.</p>
+          <p>3. 발행하기에서 주소를 정하면 링크가 생깁니다.</p>
+          <p>4. 하객 응답은 대시보드에서 확인하고 CSV로 받습니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <b>YEGENIE STUDIO</b>
+  <p>© 2026 YEGENIE STUDIO. ALL RIGHTS RESERVED.</p>
+</footer>
+
+</body>
+</html>
