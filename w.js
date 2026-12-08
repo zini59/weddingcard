@@ -164,86 +164,27 @@
     });
   }
 
-  /* ── 3. 항목 구성 반영 ────────────────────────────────────────────────── */
-  var KNOWN = ['sec-cover', 'sec-invitation', 'sec-day', 'sec-gallery', 'sec-info',
-    'sec-location', 'sec-accounts', 'sec-rsvp', 'sec-guestbook', 'sec-share', 'sec-closing'];
-
+  /* ── 3. 항목 구성 반영 ──────────────────────────────────────────────── */
+  /*  순서·표시 여부는 공통 함수(template/app.js 의 __wApplySections)가 처리합니다.
+   *  여기서는 공개 페이지에만 있는 후처리(하트 바 · 빈 섹션 숨김)만 더합니다. */
   function applySections() {
     var app = document.getElementById('app');
     if (!app) return;
 
-    var seq = [];
-    function push(id) { if (seq.indexOf(id) < 0) seq.push(id); }
+    if (typeof window.__wApplySections === 'function') {
+      window.__wApplySections(state.data.sections || []);
+    }
 
-    (state.data.sections || []).forEach(function (s) {
-      if (!s.enabled) return;
-      switch (s.key) {
-        case 'main': push('sec-cover'); break;
-        case 'greeting': push('sec-invitation'); break;
-        case 'calendar':
-        case 'dday': push('sec-day'); break;
-        case 'gallery': push('sec-gallery'); break;
-        case 'venue': push('sec-info'); push('sec-location'); break;
-        case 'rsvp': push('sec-rsvp'); break;
-        case 'guestbook': if (document.getElementById('sec-guestbook')) push('sec-guestbook'); break;
-        case 'accounts': push('sec-accounts'); break;
-      }
-    });
-    /* 마무리 섹션은 항상 마지막 */
-    push('sec-share');
-    push('sec-closing');
-
-    KNOWN.forEach(function (id) {
-      var el = document.getElementById(id);
-      if (!el) return;
-      el.style.display = seq.indexOf(id) >= 0 ? '' : 'none';
-    });
-
-    var closing = document.getElementById('sec-closing');
-    var footer = document.getElementById('siteFooter');
-    seq.forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el) app.appendChild(el);
-    });
-    /* 숨긴 섹션은 맨 뒤로 보내 화면 순서에 끼어들지 않게 합니다 */
-    KNOWN.forEach(function (id) {
-      if (seq.indexOf(id) >= 0) return;
-      var el = document.getElementById(id);
-      if (el) app.appendChild(el);
-    });
-    if (closing) app.appendChild(closing);
-    if (footer) app.appendChild(footer);
-
-    /* 하트 바는 공유 섹션 바로 위에 둡니다 */
+    /* 하트 바는 공유 섹션 바로 위에 둔다 */
     var hb = document.getElementById('heartBar');
     var share = document.getElementById('sec-share');
     if (hb && share) app.insertBefore(hb, share);
 
-    /* 사진이나 계좌가 비어 있으면 빈 섹션을 남기지 않습니다 */
+    /* 사진이나 계좌가 비어 있으면 빈 섹션을 남기지 않는다 */
     var galleryEl = document.getElementById('sec-gallery');
     if (galleryEl && !galleryEl.querySelector('.gallery__slide')) galleryEl.style.display = 'none';
     var acctEl = document.getElementById('sec-accounts');
     if (acctEl && !acctEl.querySelector('.acct')) acctEl.style.display = 'none';
-
-    /* 달력 / D-Day 개별 토글 */
-    var dday = $('#sec-day .dday');
-    if (dday) dday.style.display = sectionOn('dday') ? '' : 'none';
-    var cal = $('#sec-day .cal');
-    if (cal) cal.style.display = sectionOn('calendar') ? '' : 'none';
-
-    /* 연락처(축하 연락하기) */
-    var cbtn = document.getElementById('contactBtn');
-    if (cbtn) {
-      var wrap = cbtn.closest('.actions');
-      if (wrap) wrap.style.display = sectionOn('contacts') ? '' : 'none';
-    }
-
-    /* BGM 버튼 */
-    var bgm = document.getElementById('bgmBtn');
-    if (bgm) {
-      var hud = bgm.closest('.fixed-ui');
-      if (hud) hud.style.display = sectionOn('bgm') ? '' : 'none';
-    }
   }
 
   function applyCalendarStyle() {
@@ -447,7 +388,11 @@
     requestAnimationFrame(function () { veil.classList.add('is-on'); });
     var close = function () {
       veil.classList.add('is-out');
-      setTimeout(function () { veil.remove(); }, 720);
+      setTimeout(function () {
+        veil.remove();
+        /* 표지의 브라운관 파워온은 베일이 다 걷힌 뒤에 켭니다 (template/app.js) */
+        try { document.dispatchEvent(new Event('w-intro-closed')); } catch (e) {}
+      }, 720);
     };
     setTimeout(close, 2400);
     veil.addEventListener('click', close);

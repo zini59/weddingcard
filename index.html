@@ -9,7 +9,7 @@
 <meta property="og:description" content="두 사람의 첫날을, 한 장의 종이처럼.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Noto+Serif+KR:wght@200;300;400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Noto+Serif+KR:wght@200;300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root{
@@ -18,7 +18,6 @@
     --accent:#A98A54; --accent-soft:rgba(169,138,84,.12);
     --serif:'Cormorant Garamond','Times New Roman',serif;
     --serif-kr:'Noto Serif KR','AppleMyeongjo','Batang',serif;
-    --script:'Pinyon Script',cursive;
     --sans:'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
   }
   *{box-sizing:border-box}
@@ -59,7 +58,7 @@
     margin:20px 0 0;font-family:var(--serif-kr);font-weight:300;font-size:clamp(32px,4.4vw,52px);
     line-height:1.32;letter-spacing:-.02em;
   }
-  .hero h1 em{font-style:normal;font-family:var(--script);font-size:1.12em;color:var(--accent)}
+  .hero h1 em{font-style:italic;font-family:var(--serif);font-size:1.12em;color:var(--accent);letter-spacing:.01em}
   .hero p.lead{margin:22px 0 0;font-size:15px;color:var(--ink-soft);max-width:430px}
   .hero__actions{display:flex;gap:12px;margin-top:34px;flex-wrap:wrap}
 
@@ -74,19 +73,26 @@
     padding:9px;box-shadow:0 30px 70px -30px rgba(0,0,0,.5),0 2px 0 rgba(255,255,255,.5) inset;
   }
   .phone__screen{
-    width:100%;height:100%;border-radius:34px;overflow:hidden;background:#0C0B0A;
-    display:flex;flex-direction:column;align-items:center;justify-content:space-between;
-    padding:44px 22px 30px;text-align:center;color:#F4EFE6;
+    position:relative;width:100%;height:100%;border-radius:34px;overflow:hidden;background:#171614;
+    color:#F4EFE6;
   }
-  .phone__screen img{width:100%;aspect-ratio:1/1.15;object-fit:cover;filter:saturate(.85) contrast(1.02);border-radius:1px}
-  .phone__names{font-family:var(--serif);font-size:13px;letter-spacing:.3em;color:#EDE4D4}
-  .phone__date{font-size:9.5px;letter-spacing:.24em;color:#B9AE9B}
-  .phone__amp{font-family:var(--script);font-size:26px;color:#D4B982;line-height:1}
+  .phone__photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.78) brightness(.94)}
+  .phone__screen::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(14,12,10,.72),rgba(14,12,10,.10) 45%,rgba(14,12,10,.42))}
+  .phone__bar{position:absolute;z-index:2;top:40px;left:20px;right:20px;display:flex;justify-content:space-between;
+    font-size:6.5px;letter-spacing:.24em;color:rgba(244,239,230,.82);padding-bottom:8px;border-bottom:1px solid rgba(244,239,230,.28)}
+  .phone__body{position:absolute;z-index:2;left:20px;right:20px;bottom:26px}
+  .phone__script{margin:0 0 4px;font-family:var(--serif);font-style:italic;font-size:8.5px;letter-spacing:.2em;color:rgba(244,239,230,.75);text-align:center;text-transform:uppercase}
+  .phone__names{font-family:'Pinyon Script',cursive;font-weight:400;font-size:29px;line-height:1.1;letter-spacing:0;color:#FBF6EC;text-align:center}
+  .phone__kr{margin:6px 0 0;font-size:7px;letter-spacing:.28em;color:rgba(244,239,230,.8);text-align:center}
+  .phone__date{margin:10px 0 0;padding-top:8px;border-top:1px solid rgba(244,239,230,.24);
+    font-size:7px;letter-spacing:.16em;color:rgba(244,239,230,.85);text-align:left}
+  .phone__venue{margin:4px 0 0;font-size:6.5px;letter-spacing:.06em;color:rgba(244,239,230,.6);text-align:left}
+  .phone__amp{font-family:var(--serif);font-style:italic;font-size:16px;color:rgba(244,239,230,.72)}
 
   /* sections */
   .section{padding:78px 0;border-bottom:1px solid var(--line-soft)}
-  .section h2{margin:14px 0 0;font-family:var(--serif-kr);font-weight:300;font-size:clamp(23px,2.6vw,31px);letter-spacing:-.02em}
-  .section p.sub{margin:12px 0 0;color:var(--ink-mute);font-size:14px}
+  .section h2{word-break:keep-all;margin:14px 0 0;font-family:var(--serif-kr);font-weight:300;font-size:clamp(23px,2.6vw,31px);letter-spacing:-.02em}
+  .section p.sub{word-break:keep-all;margin:12px 0 0;color:var(--ink-mute);font-size:14px}
 
   .feat{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:40px}
   .feat__card{border:1px solid var(--line);background:#fff;padding:28px 26px 30px;border-radius:3px}
@@ -94,14 +100,23 @@
   .feat__card h3{margin:14px 0 8px;font-family:var(--serif-kr);font-weight:400;font-size:17px}
   .feat__card p{margin:0;font-size:13px;color:var(--ink-mute);line-height:1.75}
 
-  .themes{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:38px}
+  .themes{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:38px}
   .theme{border:1px solid var(--line);border-radius:3px;overflow:hidden;background:#fff}
   .theme__sw{height:92px;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:11px;letter-spacing:.24em}
   .theme__cap{padding:11px 12px 13px;font-size:12px;color:var(--ink-soft);border-top:1px solid var(--line-soft)}
   .theme__cap small{display:block;color:var(--ink-mute);font-size:10.5px;margin-top:2px;letter-spacing:0}
 
-  .openings{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
-  .chip{font-size:12px;color:var(--ink-soft);border:1px solid var(--line);border-radius:999px;padding:7px 14px;background:#fff}
+  .opening-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:34px}
+  .opening{display:block}
+  .opening img{width:100%;aspect-ratio:390/844;object-fit:cover;border:1px solid var(--line);background:var(--paper-2)}
+  .opening__cap{display:block;margin-top:10px;font-size:12.5px;color:var(--ink)}
+  .opening__cap small{display:block;margin-top:3px;font-size:10.5px;color:var(--ink-mute);letter-spacing:0}
+  @media (max-width:900px){
+    .opening-grid{grid-template-columns:repeat(3,1fr);gap:12px}
+  }
+  @media (max-width:520px){
+    .opening-grid{grid-template-columns:repeat(2,1fr)}
+  }
 
   /* pricing */
   .price-wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:26px;margin-top:40px;align-items:stretch}
@@ -142,6 +157,8 @@
     .phone__screen{padding:34px 16px 22px;border-radius:28px}
   }
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,300;0,500;1,400&family=Noto+Serif+KR:wght@200;300;400&display=swap" rel="stylesheet">
 </head>
 <body>
 
@@ -154,7 +171,7 @@
     <nav class="site-nav">
       <a href="#templates">템플릿</a>
       <a href="#price">가격</a>
-      <a href="demo/index.html">데모 보기</a>
+      <a href="template/preview.html">데모 보기</a>
       <a class="btn btn--fill btn--sm" href="login.html">시작하기</a>
     </nav>
   </div>
@@ -172,19 +189,20 @@
         </p>
         <div class="hero__actions">
           <a class="btn btn--fill" href="login.html">청첩장 만들기</a>
-          <a class="btn btn--line" href="demo/index.html">템플릿 미리보기</a>
+          <a class="btn btn--line" href="template/preview.html">템플릿 미리보기</a>
         </div>
       </div>
       <div class="phone-stage" aria-hidden="true">
         <div class="phone">
           <div class="phone__screen">
-            <div>
-              <p class="eyebrow" style="font-size:8px;letter-spacing:.3em;color:#B99C64">THE WEDDING OF</p>
-              <div style="margin-top:14px"><img src="template/assets/photos/cover.jpg" alt=""></div>
-            </div>
-            <div>
-              <div class="phone__names">김도윤 <span class="phone__amp">&amp;</span> 이하윤</div>
-              <p class="phone__date" style="margin-top:12px">2027. 05. 15 SAT · PM 1:00</p>
+            <img class="phone__photo" src="template/assets/photos/cover.jpg" alt="">
+            <div class="phone__bar"><span>THE WEDDING OF</span><span>2027</span></div>
+            <div class="phone__body">
+              <p class="phone__script">You&rsquo;re invited</p>
+              <div class="phone__names">Doyun <span class="phone__amp">&amp;</span> Hayun</div>
+              <p class="phone__kr">김도윤 · 이하윤</p>
+              <p class="phone__date">2027 . 05 . 15 · SAT</p>
+              <p class="phone__venue">더 채플 서울 · 3층 그레이스홀</p>
             </div>
           </div>
         </div>
@@ -220,35 +238,63 @@
   <section class="section" id="templates">
     <div class="wrap">
       <p class="eyebrow">Templates</p>
-      <h2>다섯 가지 종이, 여덟 가지 첫 장면</h2>
-      <p class="sub">금속 광택 없이, 종이 결과 그림자로만 입체를 냅니다.</p>
+      <h2>가을·겨울 네 가지 딥 컬러, 여섯 가지 첫 장면</h2>
+      <p class="sub">딥 와인·블랙·딥그린·딥네이비에 크림을 겹친 컬러 블로킹. 그 위에 스크립트 레터링과 판화 스케치로 밀도를 냅니다.</p>
       <div class="themes">
         <div class="theme">
-          <div class="theme__sw" style="background:#141312;color:#D4B982">DARK</div>
-          <div class="theme__cap">다크<small>딥 차콜 · 샴페인 골드</small></div>
+          <div class="theme__sw" style="background:#4E1218;color:#F5EFE6">WINE</div>
+          <div class="theme__cap">와인<small>딥 버건디 · 웜 크림</small></div>
         </div>
         <div class="theme">
-          <div class="theme__sw" style="background:#FDFCF9;color:#B99C64;border-bottom:1px solid var(--line-soft)">LIGHT</div>
-          <div class="theme__cap">라이트<small>웜 화이트 · 차콜</small></div>
+          <div class="theme__sw" style="background:#121110;color:#F3EEE6">NOIR</div>
+          <div class="theme__cap">블랙<small>딥 블랙 · 웜 크림</small></div>
         </div>
         <div class="theme">
-          <div class="theme__sw" style="background:#3B0D17;color:#E7C98B">WINE</div>
-          <div class="theme__cap">와인<small>버건디 벨벳 · 앤티크 골드</small></div>
+          <div class="theme__sw" style="background:#162920;color:#F3EFE7">FOREST</div>
+          <div class="theme__cap">딥그린<small>딥 포레스트 · 웜 크림</small></div>
         </div>
         <div class="theme">
-          <div class="theme__sw" style="background:#F7F7F5;color:#6B6F74;border-bottom:1px solid var(--line-soft)">GRAY</div>
-          <div class="theme__cap">그레이<small>저채도 에디토리얼</small></div>
+          <div class="theme__sw" style="background:#121C2D;color:#F3EFE8">NAVY</div>
+          <div class="theme__cap">딥네이비<small>딥 미드나잇 · 웜 크림</small></div>
         </div>
         <div class="theme">
-          <div class="theme__sw" style="background:#E6F0DF;color:#4B5D43">MINT</div>
-          <div class="theme__cap">민트<small>세이지 · 앤티크 브라스</small></div>
+          <div class="theme__sw" style="background:#FAF6EE;color:#221F19;border-bottom:1px solid var(--line-soft)">IVORY</div>
+          <div class="theme__cap">아이보리<small>아이보리 · 차콜 잉크</small></div>
+        </div>
+        <div class="theme">
+          <div class="theme__sw" style="background:#F6F6F4;color:#232528;border-bottom:1px solid var(--line-soft)">FOG</div>
+          <div class="theme__cap">포그<small>저채도 그레이</small></div>
+        </div>
+        <div class="theme">
+          <div class="theme__sw" style="background:#F1F3EA;color:#2C352B">SAGE</div>
+          <div class="theme__cap">세이지<small>세이지 그린</small></div>
         </div>
       </div>
-      <div class="openings">
-        <span class="chip">엠보싱 프레임</span><span class="chip">편지 봉투</span>
-        <span class="chip">리본 레터</span><span class="chip">콘택트 시트</span>
-        <span class="chip">폴라로이드</span><span class="chip">레이스 리본</span>
-        <span class="chip">시어 드레이프</span><span class="chip">링 바인더</span>
+      <div class="opening-grid">
+        <a class="opening" href="template/preview.html?opening=tv">
+          <img src="assets/openings/tv.jpg" alt="레트로 TV 오프닝 미리보기">
+          <span class="opening__cap">레트로 TV<small>브라운관 화면 속 사진 · 기본</small></span>
+        </a>
+        <a class="opening" href="template/preview.html?opening=editorial">
+          <img src="assets/openings/editorial.jpg" alt="에디토리얼 오프닝 미리보기">
+          <span class="opening__cap">에디토리얼<small>사진 위 스크립트 레터링</small></span>
+        </a>
+        <a class="opening" href="template/preview.html?opening=frame">
+          <img src="assets/openings/frame.jpg" alt="페이퍼 프레임 오프닝 미리보기">
+          <span class="opening__cap">빈티지 저널<small>The WEDDING day · 크림 블록</small></span>
+        </a>
+        <a class="opening" href="template/preview.html?opening=type">
+          <img src="assets/openings/type.jpg" alt="타이포그래피 오프닝 미리보기">
+          <span class="opening__cap">레터링<small>사진 없는 활자 표지</small></span>
+        </a>
+        <a class="opening" href="template/preview.html?opening=snap">
+          <img src="assets/openings/snap.jpg" alt="스냅 오프닝 미리보기">
+          <span class="opening__cap">레트로 스냅<small>폴라로이드 · 모노 톤</small></span>
+        </a>
+        <a class="opening" href="template/preview.html?opening=noir">
+          <img src="assets/openings/noir.jpg" alt="느와르 오프닝 미리보기">
+          <span class="opening__cap">느와르<small>딥 컬러 블록 · 얇은 괘선</small></span>
+        </a>
       </div>
     </div>
   </section>
@@ -264,7 +310,7 @@
           <p class="price__amount">가격 준비 중<small>곧 안내드릴게요</small></p>
           <ul>
             <li>청첩장 1건 · 원하는 주소로 발행</li>
-            <li>테마 5종 · 오프닝 8종 · 클로징 3종</li>
+            <li>테마 7종 · 오프닝 6종 · 클로징 3종</li>
             <li>참석 응답 · 방명록 · 마음 전하기</li>
             <li>응답 엑셀(CSV) 내려받기</li>
           </ul>

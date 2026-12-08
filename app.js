@@ -94,6 +94,15 @@
   modalRoot.addEventListener('click', function (e) {
     if (e.target === modalRoot || e.target.closest('[data-close]')) closeModal();
   });
+  /* 모달 안의 입력도 편집기 필드와 똑같이 반영합니다 (data-path) */
+  modalRoot.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || !t.dataset || !t.dataset.path) return;
+    if (!S.data) return;
+    setPath(S.data, t.dataset.path, t.value);
+    if (t.dataset.counter) updateCounter(t);
+    dataChanged();
+  });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !modalRoot.hidden) closeModal();
   });
@@ -286,7 +295,7 @@
       d.gallery.photos = [];
       var fake = {
         id: 'demo-' + (++S.demoSeq), user_id: 'demo-user', slug: null, status: 'draft',
-        theme: 'dark', opening: 'emboss-frame', closing: 'letter', expires_at: null,
+        theme: 'wine', opening: 'tv', closing: 'letter', expires_at: null,
         created_at: new Date().toISOString(), updated_at: new Date().toISOString(), data: d
       };
       S.list.unshift(fake);
@@ -363,6 +372,8 @@
     var s = sectionsOf(key);
     if (!s || s.fixed) return;
     s.enabled = !!on;
+    var bm = (WP.SECTIONS || []).filter(function (m) { return m.key === key; })[0];
+    if (bm && bm.block && S.data[bm.block]) S.data[bm.block].enabled = !!on;
     /* 카드 토글과 동기화 */
     if (key === 'rsvp') S.data.rsvp.enabled = !!on;
     if (key === 'guestbook') S.data.guestbook.enabled = !!on;
@@ -506,6 +517,9 @@
       case 'closing': setThemeValue2('closing', b.dataset.value); break;
       case 'sec-up': moveSection(+b.dataset.index, +b.dataset.index - 1); break;
       case 'sec-down': moveSection(+b.dataset.index, +b.dataset.index + 1); break;
+      case 'sec-del': removeSection(+b.dataset.index); break;
+      case 'sec-add': openSectionLibrary(); break;
+      case 'sec-edit': openBlockEditor(b.dataset.key); break;
     }
   }
 
@@ -514,7 +528,7 @@
     if (!b) return;
     if (!S.data && ['seg', 'intro-preview', 'greeting-suggest', 'venue-search', 'pick-cover', 'pick-photos',
       'cover-url', 'photo-del', 'parent-late', 'parent-hidden', 'theme', 'opening', 'closing',
-      'sec-up', 'sec-down', 'preview', 'publish'].indexOf(b.dataset.act) >= 0) return;
+      'sec-up', 'sec-down', 'sec-del', 'sec-add', 'sec-edit', 'preview', 'publish'].indexOf(b.dataset.act) >= 0) return;
     handleAct(b, e);
   });
 
@@ -1244,11 +1258,22 @@
   }
 
   /* ── 항목 구성 ──────────────────────────────────────────────────────────── */
+  function blockMeta(key) {
+    return (WP.SECTIONS || []).filter(function (m) { return m.key === key; })[0] || null;
+  }
+  function hasBlockEditor(key) {
+    return ['form', 'contactcard', 'dresscode'].indexOf(key) >= 0;
+  }
+
   function tabSections() {
     var rows = S.data.sections.map(function (s, i) {
       return '<div class="sec-item' + (s.enabled ? '' : ' is-off') + '" data-index="' + i + '" draggable="true">' +
         '<span class="sec-item__handle" aria-hidden="true">⋮⋮</span>' +
-        '<span class="sec-item__name">' + esc(s.label) + '</span>' +
+        '<span class="sec-item__name">' + esc(s.label) +
+          (s.opt ? '<em class="sec-item__tag">블록</em>' : '') + '</span>' +
+        (hasBlockEditor(s.key)
+          ? '<button type="button" class="tinybtn sec-item__edit" data-act="sec-edit" data-key="' + s.key + '">내용</button>'
+          : '') +
         (s.fixed
           ? '<span class="sec-item__fixed">필수</span>'
           : switchHTML('', s.enabled, { section: s.key, rerender: true })) +
@@ -1256,11 +1281,138 @@
           '<button type="button" class="tinybtn" data-act="sec-up" data-index="' + i + '" aria-label="위로">↑</button>' +
           '<button type="button" class="tinybtn" data-act="sec-down" data-index="' + i + '" aria-label="아래로">↓</button>' +
         '</span>' +
+        (s.fixed ? '' :
+          '<button type="button" class="tinybtn sec-item__del" data-act="sec-del" data-index="' + i + '" aria-label="삭제">✕</button>') +
       '</div>';
     }).join('');
 
-    return card('섹션 구성', '', '드래그로 순서를 바꾸고, 토글로 표시 여부를 정합니다. 메인·초대문구는 필수입니다.',
-      '<div class="section-list">' + rows + '</div>'
+    var left = (WP.SECTIONS || []).filter(function (m) {
+      return !sectionsOf(m.key);
+    }).length;
+
+    return card('섹션 구성', '', '드래그하거나 ↑↓로 순서를 바꾸고, 토글로 켜고 끕니다. ✕를 누르면 목록에서 빠지고 [섹션 추가]로 다시 넣을 수 있어요. 메인·초대문구는 필수입니다.',
+      '<div class="section-list">' + rows + '</div>' +
+      '<div class="sec-add"><button type="button" class="btn btn--line" data-act="sec-add">＋ 섹션 추가</button>' +
+        (left ? '<span class="sec-add__hint">넣을 수 있는 블록 ' + left + '개</span>' : '') +
+      '</div>'
+    ) +
+    card('추가 블록 안내', '', '',
+      '<ul class="tips">' +
+        '<li><b>신청 폼</b> — 구글폼 등 외부 신청서 링크를 버튼으로 겁니다. 주소를 비우면 이 청첩장의 참석 여부 입력으로 연결됩니다.</li>' +
+        '<li><b>연락처 봉투</b> — 봉투 그림과 함께 담당자 전화번호를 보여 줍니다. 번호를 누르면 바로 전화가 걸립니다.</li>' +
+        '<li><b>드레스코드 스와치</b> — 붓 터치 색 견본 2~3개와 안내 문구를 함께 둡니다.</li>' +
+      '</ul>');
+  }
+
+  /* 섹션 추가 — 아직 목록에 없는 블록·항목을 원하는 위치에 끼워 넣습니다 */
+  function openSectionLibrary() {
+    var avail = (WP.SECTIONS || []).filter(function (m) { return !sectionsOf(m.key) || !sectionsOf(m.key).fixed; })
+      .filter(function (m) { return !sectionsOf(m.key); });
+    if (!avail.length) { toast('넣을 수 있는 섹션이 없어요.'); return; }
+
+    var anchors = '<option value="end">맨 아래에 추가</option>' +
+      S.data.sections.map(function (s, i) {
+        return '<option value="' + i + '">‘' + esc(s.label) + '’ 아래에 추가</option>';
+      }).join('');
+
+    var items = avail.map(function (m) {
+      return '<button type="button" class="lib-item" data-lib="' + m.key + '">' +
+        '<span class="lib-item__name">' + esc(m.label) +
+          (m.opt ? '<em class="lib-item__tag">새 블록</em>' : '') + '</span>' +
+        '<span class="lib-item__desc">' + esc(m.desc || (SECTION_HINT[m.key] || '')) + '</span>' +
+        '<span class="lib-item__add">추가</span>' +
+      '</button>';
+    }).join('');
+
+    openModal(
+      '<p class="modal__sub">SECTION</p>' +
+      '<h2 class="modal__title">섹션 추가</h2>' +
+      '<p class="modal__body-txt">넣을 위치를 고른 뒤 항목을 누르세요. 넣은 다음에도 ↑↓·드래그로 옮길 수 있습니다.</p>' +
+      '<label class="f"><span class="f__label">위치</span>' +
+        '<select class="select" id="secAnchor">' + anchors + '</select></label>' +
+      '<div class="lib-list">' + items + '</div>',
+      { onRender: function (root, close) {
+          root.querySelectorAll('[data-lib]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              var sel = document.getElementById('secAnchor');
+              var at = sel && sel.value !== 'end' ? +sel.value + 1 : S.data.sections.length;
+              addSection(b.getAttribute('data-lib'), at);
+              close();
+            });
+          });
+        } }
+    );
+  }
+
+  var SECTION_HINT = {
+    calendar: '예식일 달력', dday: '남은 날짜 카운트다운',
+    program: '예식 당일 시간표', gallery: '사진 모음',
+    venue: '예식장 안내 · 오시는 길', meal: '식사 · 피로연 안내',
+    contacts: '축하 연락하기 버튼', rsvp: '참석 여부 입력 폼',
+    guestbook: '하객 방명록', accounts: '축하금 계좌 안내',
+    intro: '첫 화면 인트로', bgm: '배경 음악 버튼'
+  };
+
+  function addSection(key, at) {
+    var meta = blockMeta(key);
+    if (!meta || sectionsOf(key)) return;
+    var row = { key: meta.key, label: meta.label, enabled: true, fixed: !!meta.fixed, opt: !!meta.opt };
+    if (at == null || at > S.data.sections.length) at = S.data.sections.length;
+    /* '맨 아래'는 화면에 나오는 섹션 끝을 뜻합니다 — 인트로·BGM 토글 앞에 넣습니다 */
+    while (at > 0 && ['intro', 'bgm'].indexOf(S.data.sections[at - 1].key) >= 0) at--;
+    S.data.sections.splice(at, 0, row);
+    S.data.sectionsEdited = true;
+    if (meta.block && S.data[meta.block]) S.data[meta.block].enabled = true;
+    renderTab();
+    dataChanged();
+    toast('‘' + meta.label + '’ 섹션을 넣었어요.');
+    if (hasBlockEditor(key)) setTimeout(function () { openBlockEditor(key); }, 260);
+  }
+
+  function removeSection(index) {
+    var s = S.data.sections[index];
+    if (!s || s.fixed) return;
+    S.data.sections.splice(index, 1);
+    S.data.sectionsEdited = true;
+    if (blockMeta(s.key) && blockMeta(s.key).block && S.data[blockMeta(s.key).block]) {
+      S.data[blockMeta(s.key).block].enabled = false;
+    }
+    renderTab();
+    dataChanged();
+    toast('‘' + s.label + '’ 섹션을 목록에서 뺐어요.');
+  }
+
+  /* 블록 내용 편집 */
+  function openBlockEditor(key) {
+    var html = '';
+    if (key === 'form') {
+      html = textF('제목', 'form.title', { ph: '참석 여부와 식사 선택' }) +
+        areaF('안내 문장', 'form.note', { ph: '5월 1일까지 아래 신청서로 알려 주세요.', max: 300, desc: '줄바꿈이 그대로 살아납니다.' }) +
+        textF('버튼 문구', 'form.button', { ph: '신청서 작성하기' }) +
+        textF('신청서 주소', 'form.url', { type: 'url', ph: 'https://forms.gle/...', desc: '구글폼·네이버폼 등 외부 신청서 주소. 비우면 이 청첩장의 RSVP로 연결됩니다.' });
+    } else if (key === 'contactcard') {
+      html = textF('스크립트 제목', 'contactcard.title', { ph: '(비우면 ‘Contacts’만 나옵니다)' }) +
+        areaF('안내 문장', 'contactcard.note', { ph: '궁금한 점은 편하게 연락 주세요.', max: 200 }) +
+        textF('담당 구분', 'contactcard.role', { ph: '신랑' }) +
+        textF('이름', 'contactcard.name', { ph: '김도윤' }) +
+        textF('전화번호', 'contactcard.phone', { ph: '010-0000-0000', inputmode: 'tel', desc: '번호를 누르면 바로 전화가 걸립니다.' }) +
+        textF('마무리 레터링', 'contactcard.script', { ph: 'with love' });
+    } else if (key === 'dresscode') {
+      var cols = S.data.dresscode.colors || [];
+      html = textF('스크립트 제목', 'dresscode.title', { ph: '(비우면 제목 없이 나옵니다)' }) +
+        areaF('안내 문장', 'dresscode.note', { ph: '특별한 날, 함께 어울리는 색으로 와 주시면 더없이 기쁘겠습니다.', max: 200 }) +
+        '<div class="f"><span class="f__label">견본 색 (2~3개)</span><div class="swatch-row">' +
+          [0, 1, 2].map(function (i) {
+            return '<label class="swatch"><input type="color" data-path="dresscode.colors.' + i + '" value="' + esc(cols[i] || '#E7DED0') + '">' +
+              '<span>색 ' + (i + 1) + '</span></label>';
+          }).join('') +
+        '</div><span class="f__desc">색을 누르면 팔레트가 열립니다. 쓰지 않는 칸은 같은 색으로 두면 됩니다.</span></div>';
+    }
+    openModal(
+      '<p class="modal__sub">BLOCK</p>' +
+      '<h2 class="modal__title">' + esc((blockMeta(key) || {}).label || '블록') + ' 내용</h2>' +
+      '<div class="modal__form">' + html + '</div>' +
+      '<div class="modal__foot"><button type="button" class="btn" data-close>닫기</button></div>'
     );
   }
 

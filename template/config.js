@@ -24,63 +24,80 @@ const WEDDING_CONFIG = {
     ogImage: ''
   },
 
-  /* ── 2. 테마 (5종) ──────────────────────────────────────────────────────── */
+  /* ── 2. 테마 (7종) ──────────────────────────────────────────────────────── */
   theme: {
-    // 'dark'  : 딥 차콜 + 크림 아이보리 + 샴페인 골드 (기본값 · 고급스러운 톤)
-    // 'light' : 웜 화이트 + 진한 차콜 (아워스페이퍼 화이트 무드 · 글씨는 선명하게)
-    // 'wine'  : 딥 와인/버건디 벨벳 + 크림 + 앤티크 골드 (레퍼런스 2·3·4·6번 톤)
-    // 'gray'  : 세련된 연그레이 + 페터 실버 몰딩 (저채도 에디토리얼)
-    // 'mint'  : 차분하고 화사한 세이지/민트 + 앤티크 브라스
-    mode: 'dark',
+    // 'wine'     : 딥 버건디 + 웜 크림 (가을·겨울 기본값)
+    // 'charcoal' : 딥 블랙 + 웜 크림
+    // 'forest'   : 딥 포레스트 그린 + 웜 크림
+    // 'navy'     : 딥 미드나잇 네이비 + 웜 크림
+    // 'light'    : 아이보리 종이 + 차콜 잉크
+    // 'gray'     : 포그 그레이 (저채도 에디토리얼) · 'mint' : 세이지
+    mode: 'wine',
     // 포인트 색을 직접 바꾸고 싶을 때만 채우세요. 비우면 테마 기본 골드를 씁니다.
     accent: '',
     // 브라우저 상단 주소창 색 (모바일). 비우면 테마 기본 배경색을 씁니다.
     browserBar: ''
   },
 
-  /* ── 3. 시작 화면 (오프닝) 8종 ─────────────────────────────────────────── */
-  //  모두 '실제 인쇄물' 톤입니다. 금속 광택 없이 종이 결·엠보싱·그림자로만 입체를 냅니다.
+  /* ── 3. 시작 화면 (오프닝) 6종 ─────────────────────────────────────────── */
+  //  가을·겨울 빈티지 모던: 딥 컬러 블록 · 스크립트 레터링 · 판화 스케치.
   opening: {
-    // 'emboss-frame'   : 종이를 눌러 올린 무채색 엠보싱 프레임 + 사진 창 (기본값)
-    // 'envelope'       : 편지 봉투 — 플랩이 열리며 사진 카드가 올라옵니다
-    // 'ribbon-letter'  : 순백 카드 + 가로 새틴 리본 + 중앙 세리프 이름
-    // 'contact-sheet'  : 검정 콘택트 시트 4컷 + 필름 가장자리 인쇄
-    // 'polaroid'       : 벽에 살짝 기울어 붙은 폴라로이드 + 손글씨 한 줄
-    // 'lace-ribbon'    : 레이스 테두리 + 새틴 리본 + 스티치 카드
-    // 'sheer-drape'    : 흰 시어 원단이 화면을 채우고 중앙 창에 사진
-    // 'ring-binder'    : 금속 링 세 개로 묶인 아카이브 페이지
-    style: 'emboss-frame',
+    // 'tv'        : 레트로 TV — 브라운관 화면 속 사진 (기본값)
+    // 'editorial' : 흑백 사진 위 스크립트 이름
+    // 'frame'     : 빈티지 저널 — The WEDDING day
+    // 'type'      : 레터링 온리 — 사진 없는 활자 표지
+    // 'snap'      : 레트로 스냅 — 폴라로이드 한 장
+    // 'noir'      : 느와르 — 딥 컬러 블록 + 얇은 괘선
+    style: 'tv',
 
-    embossFrame: {
-      kicker: 'THE WEDDING OF',   // 프레임 위 작은 문구
-      inscription: 'Save the Date' // 프레임 아래 필기체 한 줄
+    editorial: {
+      kicker: 'THE WEDDING OF',        // 좌상단 작은 문구
+      script: "You're invited"          // 이름 위 한 줄
     },
-    envelope: {
-      cardTop: '',                 // 카드 상단 문구 (비우면 날짜)
-      brand: '',                   // 봉투 아래 브랜드/이름 (비우면 영문 이름)
-      tapLabel: 'TAP TO OPEN'      // 닫힌 상태 안내
+    frame: {
+      the: 'The',                      // 마스트헤드 위 스크립트
+      headline: 'WEDDING',             // 큰 세리프
+      day: 'day'                       // 아래 스크립트
     },
-    ribbonLetter: {
-      script: 'Save the Date'      // 카드 위 필기체 한 줄
+    tv: {
+      line1: "YOU'RE INVITED",         // 위쪽 작은 문구 1줄
+      line2: 'TO THE WEDDING OF',      //           작은 문구 2줄
+      cta: 'OPEN INVITATION'           // 알약 버튼 문구
     },
-    contactSheet: {
-      label: '2027 · SEOUL · FILM 400',  // 시트 위 가장자리 인쇄
-      stock: 'KODAK 400TX · 35mm',
-      frames: 4                          // 2~4컷
+    type: {
+      kicker: 'THE WEDDING INVITATION',
+      script: 'save the date',
+      foot: 'INVITATION'
     },
-    polaroid: {
-      script: 'our first day',     // 사진 아래 손글씨
-      tape: true                   // 위쪽 마스킹 테이프
+    snap: {
+      script: 'our first day'          // 사진 아래 손글씨 한 줄
     },
-    laceRibbon: {
-      script: 'Together with our families'
-    },
-    sheerDrape: {
-      script: 'Two hearts, one day'
-    },
-    ringBinder: {
-      label: 'WEDDING ARCHIVE'
+    noir: {
+      label: 'THE WEDDING INVITATION'  // 상단 작은 문구
     }
+  },
+
+  /* ── 3-3. 추가 블록 (편집기 [섹션 추가]로 켜는 블록들) ──────────────────── */
+  //  enabled:false 이면 청첩장에 나오지 않습니다. 편집기에서 넣으면 켜집니다.
+  form: {
+    enabled: false,
+    title: '참석 여부와 식사 선택',
+    note: '신청서에 참석 여부와 식사 선택을 남겨 주세요.\n자리와 식사를 준비하는 데 큰 도움이 됩니다.',
+    button: '신청서 작성하기',
+    url: ''
+  },
+  contactcard: {
+    enabled: false,
+    title: '',
+    note: '궁금한 점은 편하게 연락 주세요.',
+    role: '신랑', name: '김도윤', phone: '010-2345-6789',
+    script: 'with love'
+  },
+  dresscode: {
+    enabled: false,
+    title: '',
+    note: '특별한 날, 함께 어울리는 색으로 와 주시면\n더없이 기쁘겠습니다.',
+    colors: ['#4E1218', '#8A7A5F', '#EDE4D4']
   },
 
   /* ── 3-2. 하단 클로징 (3종) ────────────────────────────────────────────── */
@@ -121,11 +138,10 @@ const WEDDING_CONFIG = {
   /* ── 3-1. 커버 공통 정보 ───────────────────────────────────────────────── */
   cover: {
     kicker: 'THE WEDDING OF',      // 커버 상단 작은 문구
-    title: 'WEDDING DAY',          // (액자·필름 커버의 보조 타이틀)
+    title: 'WEDDING DAY',          // 보조 타이틀 (config.opening 에서 덮어쓸 수 있음)
     photo: 'assets/photos/cover.jpg',
     // 세로형 사진 비율: '4 / 5' · '3 / 4' · '1 / 1'
-    photoRatio: '4 / 5',
-    filmLabel: '2027 · SEOUL · FILM 400'
+    photoRatio: '4 / 5'
   },
 
   /* ── 4. 신랑 / 신부 / 혼주 ──────────────────────────────────────────────── */
@@ -159,7 +175,25 @@ const WEDDING_CONFIG = {
     lat: 37.5045,
     lng: 127.0390,
     // 지도 버튼에 쓰이는 장소 검색어 (도로명 주소 또는 건물명)
-    mapQuery: '더 채플 서울'
+    mapQuery: '더 채플 서울',
+    // 예식 타임라인 — 비우면 예식 시각 기준으로 자동 구성됩니다.
+    program: [
+      { time: '12:00', label: '하객 맞이' },
+      { time: '13:00', label: '예식' },
+      { time: '14:00', label: '사진 촬영' },
+      { time: '15:00', label: '피로연' }
+    ]
+  },
+
+  /* ── 5-2. 드레스 코드 팔레트 ───────────────────────────────────────────── */
+  dressCode: {
+    line: '딥 톤과 크림 컬러로 맞춰 주시면\n더욱 어울리는 하루가 됩니다.',
+    colors: [
+      { name: 'WINE',  hex: '#4E1218' },
+      { name: 'NOIR',  hex: '#141110' },
+      { name: 'IVORY', hex: '#F5EFE6' },
+      { name: 'OLIVE', hex: '#6B5C43' }
+    ]
   },
 
   /* ── 6. 초대의 글 ──────────────────────────────────────────────────────── */
@@ -180,15 +214,15 @@ const WEDDING_CONFIG = {
   /* ── 7. 갤러리 ─────────────────────────────────────────────────────────── */
   // 순서대로 노출됩니다. thumb을 비우면 원본을 축소해 씁니다.
   gallery: [
-    { src: 'assets/photos/gallery-1.jpg', thumb: 'assets/thumbs/gallery-1.jpg', alt: '두 사람의 손과 반지' },
-    { src: 'assets/photos/gallery-2.jpg', thumb: 'assets/thumbs/gallery-2.jpg', alt: '부케' },
-    { src: 'assets/photos/gallery-3.jpg', thumb: 'assets/thumbs/gallery-3.jpg', alt: '햇살 아래 베일' },
-    { src: 'assets/photos/gallery-4.jpg', thumb: 'assets/thumbs/gallery-4.jpg', alt: '예식장 테이블' },
-    { src: 'assets/photos/gallery-5.jpg', thumb: 'assets/thumbs/gallery-5.jpg', alt: '야외 예식 의자' },
-    { src: 'assets/photos/gallery-6.jpg', thumb: 'assets/thumbs/gallery-6.jpg', alt: '장미 한 송이' },
-    { src: 'assets/photos/gallery-7.jpg', thumb: 'assets/thumbs/gallery-7.jpg', alt: '건배' },
-    { src: 'assets/photos/gallery-8.jpg', thumb: 'assets/thumbs/gallery-8.jpg', alt: '들판의 두 사람' },
-    { src: 'assets/photos/gallery-9.jpg', thumb: 'assets/thumbs/gallery-9.jpg', alt: '신부와 부케' }
+    { src: 'assets/photos/new-1.jpg', thumb: 'assets/thumbs/new-1.jpg', alt: '햇살 아래 신부' },
+    { src: 'assets/photos/new-2.jpg', thumb: 'assets/thumbs/new-2.jpg', alt: '들판에 선 두 사람' },
+    { src: 'assets/photos/new-3.jpg', thumb: 'assets/thumbs/new-3.jpg', alt: '한옥 마당을 걷는 두 사람' },
+    { src: 'assets/photos/new-4.jpg', thumb: 'assets/thumbs/new-4.jpg', alt: '고궁에서의 예식' },
+    { src: 'assets/photos/new-5.jpg', thumb: 'assets/thumbs/new-5.jpg', alt: '전통 가옥 앞의 두 사람' },
+    { src: 'assets/photos/new-6.jpg', thumb: 'assets/thumbs/new-6.jpg', alt: '거울 앞의 신부' },
+    { src: 'assets/photos/new-7.jpg', thumb: 'assets/thumbs/new-7.jpg', alt: '두 사람의 손과 반지' },
+    { src: 'assets/photos/new-8.jpg', thumb: 'assets/thumbs/new-8.jpg', alt: '예식 테이블' },
+    { src: 'assets/photos/new-9.jpg', thumb: 'assets/thumbs/new-9.jpg', alt: '눈 내리는 날의 두 사람' }
   ],
 
   /* ── 8. 오시는 길 ──────────────────────────────────────────────────────── */

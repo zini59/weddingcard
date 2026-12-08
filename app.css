@@ -330,11 +330,58 @@ img{max-width:100%;display:block}
   cursor:grab;color:#C9C3B9;letter-spacing:-2px;font-size:13px;line-height:1;user-select:none;
   padding:2px 2px;touch-action:none;
 }
-.sec-item__name{flex:1;min-width:0}
+.sec-item__name{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.sec-item__tag{
+  font-style:normal;font-size:9.5px;letter-spacing:.06em;color:#8A6A60;
+  background:#F4EDE6;border-radius:4px;padding:2px 6px;flex:0 0 auto;
+}
+.sec-item__edit{flex:0 0 auto}
+.sec-item__del{flex:0 0 auto;color:#A99A8C}
+.sec-item__del:hover{background:#8C3A34;border-color:#8C3A34;color:#fff}
 .sec-item__fixed{font-size:10.5px;color:var(--mute-2)}
 .sec-item .switch{pointer-events:auto}
 .sec-item__moves{display:none;gap:4px}
 @media (max-width:1080px){ .sec-item__moves{display:inline-flex} }
+
+.sec-add{display:flex;align-items:center;gap:12px;margin-top:14px}
+.sec-add .btn{height:40px;padding:0 18px;font-size:11.5px;letter-spacing:0;text-indent:0;text-transform:none}
+.sec-add__hint{font-size:11px;color:var(--mute-2)}
+
+/* 섹션 추가 모달 */
+.modal__body-txt{margin:10px 0 0;font-size:12px;line-height:1.7;color:var(--mute)}
+.modal__body-txt + .f{margin-top:16px}
+.modal__form{margin-top:18px;display:flex;flex-direction:column;gap:14px}
+.lib-list{display:flex;flex-direction:column;gap:8px;margin-top:16px;max-height:44vh;overflow-y:auto}
+.lib-item{
+  display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;
+  text-align:left;border:1px solid var(--line);border-radius:9px;background:#fff;
+  padding:12px 14px;cursor:pointer;font-family:inherit;
+}
+.lib-item:hover{border-color:var(--ink);background:#FCFAF6}
+.lib-item__name{font-size:12.5px;color:var(--ink);display:flex;align-items:center;gap:7px}
+.lib-item__tag{
+  font-style:normal;font-size:9.5px;color:#fff;background:#7C3B34;border-radius:4px;padding:2px 6px;
+}
+.lib-item__desc{grid-column:1 / 2;font-size:11px;color:var(--mute-2);line-height:1.5;margin-top:3px}
+.lib-item__add{grid-row:1 / 3;grid-column:2;font-size:11px;color:var(--ink);border:1px solid var(--line);
+  border-radius:999px;padding:6px 12px;white-space:nowrap}
+
+/* 드레스코드 색 견본 */
+.swatch-row{display:flex;gap:10px}
+.swatch{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;
+  border:1px solid var(--line);border-radius:9px;padding:8px 6px;background:#fff;
+}
+.swatch input[type="color"]{
+  width:100%;height:34px;border:0;border-radius:6px;background:none;cursor:pointer;padding:0;
+}
+.swatch input[type="color"]::-webkit-color-swatch-wrapper{padding:0}
+.swatch input[type="color"]::-webkit-color-swatch{border:1px solid var(--line-2);border-radius:6px}
+.swatch span{font-size:10.5px;color:var(--mute-2)}
+
+/* 도움말 목록 */
+.tips{margin:0;padding-left:16px;font-size:11.5px;line-height:1.85;color:var(--mute)}
+.tips b{color:var(--ink-2);font-weight:500}
 
 /* ── RSVP 대시보드 ──────────────────────────────────────────────────────── */
 .rsvp{max-width:1000px;margin:0 auto;padding:40px 26px 90px}

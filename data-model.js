@@ -8,15 +8,24 @@
   'use strict';
 
   /* ── 1. 항목 구성(섹션) 목록 ───────────────────────────────────────────── */
+  /* opt:true  = 처음에는 목록에 없는 '블록'입니다. 편집기의 [섹션 추가]로 끼워 넣습니다.
+     opt 키가 아닌 항목은 예전 데이터에 없더라도 원래 자리에 자동으로 채워집니다. */
   var SECTIONS = [
     { key: 'main',     label: '메인 (이름&날짜)', fixed: true },
     { key: 'greeting', label: '초대문구',         fixed: true },
     { key: 'calendar', label: '달력' },
     { key: 'dday',     label: 'D-Day 카운트다운' },
+    { key: 'program',  label: '프로그램 (타임라인)' },
     { key: 'gallery',  label: '갤러리' },
-    { key: 'venue',    label: '예식안내' },
+    { key: 'venue',    label: '예식안내 · 오시는 길' },
     { key: 'meal',     label: '식사/피로연 안내' },
-    { key: 'contacts', label: '연락처' },
+    { key: 'dresscode', label: '드레스코드 스와치', opt: true, block: 'dresscode',
+      desc: '붓 터치 컬러 견본과 안내 문구' },
+    { key: 'form',     label: '신청 폼 (참석 여부)', opt: true, block: 'form',
+      desc: '외부 신청서(구글폼 등)로 연결하는 버튼' },
+    { key: 'contacts', label: '축하 연락 버튼' },
+    { key: 'contactcard', label: '연락처 봉투', opt: true, block: 'contactcard',
+      desc: '봉투를 열어 전화번호를 보여 줍니다' },
     { key: 'rsvp',     label: 'RSVP 참석여부' },
     { key: 'guestbook',label: '방명록' },
     { key: 'accounts', label: '마음전하기(계좌)' },
@@ -27,7 +36,9 @@
   var SECTION_DEFAULT_ON = {
     main: true, greeting: true, calendar: true, dday: true, gallery: true,
     venue: true, meal: false, contacts: true, rsvp: true, guestbook: true,
-    accounts: true, intro: false, bgm: true
+    accounts: true, intro: false, bgm: true,
+    program: true,
+    dresscode: false, form: false, contactcard: false
   };
 
   /* ── 2. 탭 ─────────────────────────────────────────────────────────────── */
@@ -48,40 +59,38 @@
 
   /* ── 3. 테마 · 오프닝 · 클로징 ─────────────────────────────────────────── */
   var THEMES = [
-    { value: 'dark',  label: '다크',  desc: '딥 차콜 · 샴페인 골드', color: '#141312' },
-    { value: 'light', label: '라이트', desc: '웜 화이트 · 차콜',     color: '#FDFCF9' },
-    { value: 'wine',  label: '와인',  desc: '버건디 벨벳 · 앤티크 골드', color: '#3B0D17' },
-    { value: 'gray',  label: '그레이', desc: '저채도 에디토리얼',    color: '#F7F7F5' },
-    { value: 'mint',  label: '민트',  desc: '세이지 · 앤티크 브라스', color: '#E6F0DF' }
+    { value: 'wine',     label: '와인',     desc: '딥 버건디 · 웜 크림',       color: '#4E1218' },
+    { value: 'charcoal', label: '블랙',     desc: '딥 블랙 · 웜 크림',         color: '#121110' },
+    { value: 'forest',   label: '딥그린',   desc: '딥 포레스트 · 웜 크림',     color: '#162920' },
+    { value: 'navy',     label: '딥네이비', desc: '딥 미드나잇 · 웜 크림',     color: '#121C2D' },
+    { value: 'light',    label: '아이보리', desc: '아이보리 종이 · 차콜 잉크', color: '#FAF6EE' },
+    { value: 'gray',     label: '포그',     desc: '저채도 그레이 · 차콜',      color: '#F6F6F4' },
+    { value: 'mint',     label: '세이지',   desc: '세이지 그린 · 차콜',        color: '#F1F3EA' }
   ];
 
   var OPENINGS = [
-    { value: 'emboss-frame',  label: '엠보싱 프레임' },
-    { value: 'envelope',      label: '편지 봉투' },
-    { value: 'ribbon-letter', label: '리본 레터' },
-    { value: 'contact-sheet', label: '콘택트 시트' },
-    { value: 'polaroid',      label: '폴라로이드' },
-    { value: 'lace-ribbon',   label: '레이스 리본' },
-    { value: 'sheer-drape',   label: '시어 드레이프' },
-    { value: 'ring-binder',   label: '링 바인더' }
+    { value: 'tv',        label: '레트로 TV' },
+    { value: 'editorial', label: '에디토리얼' },
+    { value: 'frame',     label: '빈티지 저널' },
+    { value: 'type',      label: '레터링' },
+    { value: 'snap',      label: '레트로 스냅' },
+    { value: 'noir',      label: '느와르' }
   ];
 
   var CLOSINGS = [
     { value: 'letter',    label: '레터' },
-    { value: 'polaroid',  label: '폴라로이드' },
-    { value: 'editorial', label: '에디토리얼' }
+    { value: 'polaroid',  label: '포토' },
+    { value: 'editorial', label: '매거진' }
   ];
 
   /* 오프닝별 기본 문구 — 템플릿(config.js) 기본값과 같습니다. */
   var OPENING_DEFAULTS = {
-    embossFrame:  { kicker: 'THE WEDDING OF', inscription: 'Save the Date' },
-    envelope:     { cardTop: '', brand: '', tapLabel: 'TAP TO OPEN' },
-    ribbonLetter: { script: 'Save the Date' },
-    contactSheet: { label: '2027 · SEOUL · FILM 400', stock: 'KODAK 400TX · 35mm', frames: 4 },
-    polaroid:     { script: 'our first day', tape: true },
-    laceRibbon:   { script: 'Together with our families' },
-    sheerDrape:   { script: 'Two hearts, one day' },
-    ringBinder:   { label: 'WEDDING ARCHIVE' }
+    editorial: { kicker: 'THE WEDDING OF', script: "You're invited" },
+    frame:     { the: 'The', headline: 'WEDDING', day: 'day' },
+    tv:        { line1: "YOU'RE INVITED", line2: 'TO THE WEDDING OF', cta: 'OPEN INVITATION' },
+    type:      { kicker: 'THE WEDDING INVITATION', script: 'save the date', foot: 'INVITATION' },
+    snap:      { script: 'our first day' },
+    noir:      { label: 'THE WEDDING INVITATION' }
   };
 
   /* ── 4. 기본값 ─────────────────────────────────────────────────────────── */
@@ -167,11 +176,38 @@
       ]
     },
 
-    theme: { mode: 'dark', opening: 'emboss-frame', closing: 'letter' },
+    theme: { mode: 'light', opening: 'tv', closing: 'letter' },
 
     bgm: { title: 'Spring Letter' },
 
-    sections: SECTIONS.map(function (s) {
+    /* ── 섹션 추가 블록 (편집기 [섹션 추가]로 넣을 때 켜집니다) ─────────── */
+    form: {
+      enabled: false,
+      title: '참석 여부와 식사 선택',
+      note: '신청서에 참석 여부와 식사 선택을 남겨 주세요.\n' +
+        '자리와 식사를 준비하는 데 큰 도움이 됩니다.',
+      button: '신청서 작성하기',
+      url: ''            /* 구글폼 등 외부 신청서 주소. 비우면 이 청첩장의 RSVP로 연결됩니다. */
+    },
+
+    contactcard: {
+      enabled: false,
+      title: '',
+      note: '궁금한 점은 편하게 연락 주세요.',
+      role: '신랑',
+      name: '김도윤',
+      phone: '010-2345-6789',
+      script: 'with love'
+    },
+
+    dresscode: {
+      enabled: false,
+      title: '',
+      note: '특별한 날, 함께 어울리는 색으로 와 주시면\n더없이 기쁘겠습니다.',
+      colors: ['#4E1218', '#8A7A5F', '#EDE4D4']   /* 붓 터치 견본 (2~3개) */
+    },
+
+    sections: SECTIONS.filter(function (s) { return !s.opt; }).map(function (s) {
       return { key: s.key, label: s.label, enabled: !!SECTION_DEFAULT_ON[s.key], fixed: !!s.fixed };
     })
   };
@@ -195,31 +231,61 @@
     return out;
   }
 
-  /* 섹션 목록은 저장된 순서를 존중하되, 빠진 항목은 뒤에 붙입니다. */
-  function normalizeSections(saved) {
+  /* 섹션 목록은 저장된 순서를 존중하되,
+     · 예전 데이터(섹션 순서 필드가 없거나 일부만 있는 경우)에는 빠진 기본 항목을 '원래 자리'에 채웁니다.
+     · opt(블록) 항목은 자동으로 채우지 않습니다 — 편집기에서 추가한 것만 남습니다. */
+  function sectionMeta(key) {
+    return SECTIONS.filter(function (m) { return m.key === key; })[0] || null;
+  }
+  function normalizeSections(saved, edited) {
     var list = Array.isArray(saved) ? saved : [];
     var out = [];
     var seen = {};
     list.forEach(function (s) {
       if (!s || !s.key) return;
-      var meta = SECTIONS.filter(function (m) { return m.key === s.key; })[0];
+      var meta = sectionMeta(s.key);
       if (!meta || seen[s.key]) return;
       seen[s.key] = 1;
       out.push({
-        key: s.key, label: meta.label, fixed: !!meta.fixed,
+        key: s.key, label: meta.label, fixed: !!meta.fixed, opt: !!meta.opt,
         enabled: meta.fixed ? true : (s.enabled === undefined ? !!SECTION_DEFAULT_ON[s.key] : !!s.enabled)
       });
     });
-    SECTIONS.forEach(function (m) {
-      if (seen[m.key]) return;
-      out.push({ key: m.key, label: m.label, fixed: !!m.fixed, enabled: !!SECTION_DEFAULT_ON[m.key] });
+    /* 빠진 기본 항목은 앞선 항목 바로 뒤에 끼워 넣습니다 (기존 화면 순서를 그대로 유지)
+       단, 편집기에서 목록을 직접 고친 데이터(sectionsEdited)에는 채우지 않습니다. */
+    SECTIONS.forEach(function (m, ci) {
+      if (edited) return;
+      if (seen[m.key] || m.opt) return;
+      var at = out.length;
+      for (var i = ci - 1; i >= 0; i--) {
+        var prev = -1;
+        for (var j = 0; j < out.length; j++) { if (out[j].key === SECTIONS[i].key) { prev = j; break; } }
+        if (prev >= 0) { at = prev + 1; break; }
+      }
+      out.splice(at, 0, {
+        key: m.key, label: m.label, fixed: !!m.fixed, opt: false,
+        enabled: !!SECTION_DEFAULT_ON[m.key]
+      });
+      seen[m.key] = 1;
     });
     return out;
   }
 
+  /* 블록(form/contactcard/dresscode)의 enabled 를 섹션 목록과 맞춥니다. */
+  var BLOCK_KEYS = { form: 'form', contactcard: 'contactcard', dresscode: 'dresscode' };
+  function syncBlocks(d) {
+    Object.keys(BLOCK_KEYS).forEach(function (key) {
+      var sec = d.sections.filter(function (s) { return s.key === key; })[0];
+      if (!d[key]) d[key] = {};
+      d[key].enabled = !!(sec && sec.enabled);
+    });
+    return d;
+  }
+
   function normalizeData(raw) {
     var d = mergeData(DEFAULT_DATA, raw || {});
-    d.sections = normalizeSections(d.sections);
+    d.sections = normalizeSections(d.sections, !!d.sectionsEdited);
+    syncBlocks(d);
     /* 계좌 6개 고정 슬롯 */
     var base = DEFAULT_DATA.accounts.list;
     d.accounts.list = base.map(function (b, i) {
@@ -320,6 +386,26 @@
       },
       theme: { mode: d.theme.mode, accent: '', browserBar: '' },
       opening: Object.assign({ style: d.theme.opening }, OPENING_DEFAULTS),
+      /* 항목 순서·표시 여부와 추가 블록 — 공개 페이지·미리보기가 같은 값을 씁니다 */
+      sections: (d.sections || []).map(function (s) {
+        return { key: s.key, label: s.label, enabled: !!s.enabled };
+      }),
+      form: {
+        enabled: !!d.form.enabled,
+        title: d.form.title, note: d.form.note,
+        button: d.form.button, url: d.form.url
+      },
+      contactcard: {
+        enabled: !!d.contactcard.enabled,
+        title: d.contactcard.title, note: d.contactcard.note,
+        role: d.contactcard.role, name: d.contactcard.name,
+        phone: d.contactcard.phone, script: d.contactcard.script
+      },
+      dresscode: {
+        enabled: !!d.dresscode.enabled,
+        title: d.dresscode.title, note: d.dresscode.note,
+        colors: (d.dresscode.colors || []).slice(0, 3)
+      },
       closing: {
         style: d.theme.closing,
         letter: {
@@ -342,8 +428,7 @@
         kicker: 'THE WEDDING OF',
         title: 'WEDDING DAY',
         photo: asset(d.gallery.cover),
-        photoRatio: '4 / 5',
-        filmLabel: ''
+        photoRatio: '4 / 5'
       },
       groom: {
         name: c.groomName,
@@ -424,8 +509,8 @@
     user_id: 'demo-user',
     slug: 'doyun-hayun',
     status: 'published',
-    theme: 'dark',
-    opening: 'emboss-frame',
+    theme: 'light',
+    opening: 'tv',
     closing: 'letter',
     expires_at: '2027-07-15',
     created_at: '2026-12-05T09:00:00.000Z',
@@ -480,6 +565,7 @@
     mergeData: mergeData,
     normalizeData: normalizeData,
     normalizeSections: normalizeSections,
+    syncBlocks: syncBlocks,
     dataToConfig: dataToConfig,
     asset: asset,
     fmtDateKR: fmtDateKR,
