@@ -3,13 +3,20 @@
  *  ----------------------------------------------------------------------------
  *  · invitations.data (jsonb) 의 구조, 기본값, 병합, 그리고 템플릿 config 변환.
  *  · 화면(HTML)은 건드리지 않고 이 파일의 값만 바꾸면 기본값이 바뀝니다.
+ *
+ *  v5 (2026-12-08)
+ *   · '템플릿'(표지 + 하단 전체 디자인) 4종: tv · editorial · lettering · noir
+ *   · '오프닝'(청첩장을 열 때 열리는 화면) 4종: veil · curtain · fade · none
+ *   · 드레스코드 · 레트로 스냅 · 빈티지 저널 · 추가 블록(섹션 추가) 삭제
+ *   · 배경음악: 내장 음원 4곡 + 직접 등록(파일/주소)
+ *   · 스케치 아이콘 켜고 끄기
  * ==========================================================================*/
 (function (global) {
   'use strict';
 
   /* ── 1. 항목 구성(섹션) 목록 ───────────────────────────────────────────── */
-  /* opt:true  = 처음에는 목록에 없는 '블록'입니다. 편집기의 [섹션 추가]로 끼워 넣습니다.
-     opt 키가 아닌 항목은 예전 데이터에 없더라도 원래 자리에 자동으로 채워집니다. */
+  /*  fixed:true  = 끌 수 없는 필수 항목
+   *  인트로(intro) = 청첩장을 열 때 처음 보이는 '오프닝' 화면입니다. */
   var SECTIONS = [
     { key: 'main',     label: '메인 (이름&날짜)', fixed: true },
     { key: 'greeting', label: '초대문구',         fixed: true },
@@ -19,31 +26,23 @@
     { key: 'gallery',  label: '갤러리' },
     { key: 'venue',    label: '예식안내 · 오시는 길' },
     { key: 'meal',     label: '식사/피로연 안내' },
-    { key: 'dresscode', label: '드레스코드 스와치', opt: true, block: 'dresscode',
-      desc: '붓 터치 컬러 견본과 안내 문구' },
-    { key: 'form',     label: '신청 폼 (참석 여부)', opt: true, block: 'form',
-      desc: '외부 신청서(구글폼 등)로 연결하는 버튼' },
     { key: 'contacts', label: '축하 연락 버튼' },
-    { key: 'contactcard', label: '연락처 봉투', opt: true, block: 'contactcard',
-      desc: '봉투를 열어 전화번호를 보여 줍니다' },
     { key: 'rsvp',     label: 'RSVP 참석여부' },
     { key: 'guestbook',label: '방명록' },
     { key: 'accounts', label: '마음전하기(계좌)' },
-    { key: 'intro',    label: '인트로' },
+    { key: 'intro',    label: '오프닝 (열리는 화면)' },
     { key: 'bgm',      label: 'BGM 플레이어' }
   ];
 
   var SECTION_DEFAULT_ON = {
     main: true, greeting: true, calendar: true, dday: true, gallery: true,
     venue: true, meal: false, contacts: true, rsvp: true, guestbook: true,
-    accounts: true, intro: false, bgm: true,
-    program: true,
-    dresscode: false, form: false, contactcard: false
+    accounts: true, intro: true, bgm: true, program: true
   };
 
   /* ── 2. 탭 ─────────────────────────────────────────────────────────────── */
   var TABS = [
-    { key: 'intro',     label: '인트로' },
+    { key: 'intro',     label: '오프닝' },
     { key: 'main',      label: '메인' },
     { key: 'greeting',  label: '초대 문구' },
     { key: 'calendar',  label: '달력' },
@@ -53,11 +52,11 @@
     { key: 'rsvp',      label: 'RSVP' },
     { key: 'guestbook', label: '방명록' },
     { key: 'accounts',  label: '마음 전하기' },
-    { key: 'theme',     label: '테마·오프닝' },
+    { key: 'theme',     label: '템플릿 · 테마' },
     { key: 'sections',  label: '항목 구성' }
   ];
 
-  /* ── 3. 테마 · 오프닝 · 클로징 ─────────────────────────────────────────── */
+  /* ── 3. 테마 · 템플릿 · 오프닝 · 클로징 ───────────────────────────────── */
   var THEMES = [
     { value: 'wine',     label: '와인',     desc: '딥 버건디 · 웜 크림',       color: '#4E1218' },
     { value: 'charcoal', label: '블랙',     desc: '딥 블랙 · 웜 크림',         color: '#121110' },
@@ -68,13 +67,20 @@
     { value: 'mint',     label: '세이지',   desc: '세이지 그린 · 차콜',        color: '#F1F3EA' }
   ];
 
-  var OPENINGS = [
-    { value: 'tv',        label: '레트로 TV' },
-    { value: 'editorial', label: '에디토리얼' },
-    { value: 'frame',     label: '빈티지 저널' },
-    { value: 'type',      label: '레터링' },
-    { value: 'snap',      label: '레트로 스냅' },
-    { value: 'noir',      label: '느와르' }
+  /* 전체 템플릿 4종 — 표지와 하단 영역이 한 벌로 바뀝니다. */
+  var TEMPLATES = [
+    { value: 'tv',        label: '레트로 TV',  desc: '브라운관 · 아날로그 티켓' },
+    { value: 'editorial', label: '에디토리얼', desc: '잡지 화보 · 얇은 괘선' },
+    { value: 'lettering', label: '레터링',     desc: '클래식 초대장 · 이중 테두리' },
+    { value: 'noir',      label: '느와르',     desc: '다크 시네마 · 하이콘트라스트' }
+  ];
+
+  /* 오프닝(열리는 화면) 4종 */
+  var OPENING_EFFECTS = [
+    { value: 'veil',    label: '베일',   desc: '종이 베일이 위로 걷히며 열립니다' },
+    { value: 'curtain', label: '커튼',   desc: '좌우 커튼이 열리며 청첩장이 드러납니다' },
+    { value: 'fade',    label: '페이드', desc: '어두운 화면에서 천천히 밝아집니다' },
+    { value: 'none',    label: '없음',   desc: '연출 없이 바로 열립니다' }
   ];
 
   var CLOSINGS = [
@@ -83,19 +89,59 @@
     { value: 'editorial', label: '매거진' }
   ];
 
-  /* 오프닝별 기본 문구 — 템플릿(config.js) 기본값과 같습니다. */
-  var OPENING_DEFAULTS = {
-    editorial: { kicker: 'THE WEDDING OF', script: "You're invited" },
-    frame:     { the: 'The', headline: 'WEDDING', day: 'day' },
-    tv:        { line1: "YOU'RE INVITED", line2: 'TO THE WEDDING OF', cta: 'OPEN INVITATION' },
-    type:      { kicker: 'THE WEDDING INVITATION', script: 'save the date', foot: 'INVITATION' },
-    snap:      { script: 'our first day' },
-    noir:      { label: 'THE WEDDING INVITATION' }
+  /* 배경음악 — 내장 음원 4곡 (template/assets/bgm) */
+  var BGM_TRACKS = [
+    { value: 'piano',    label: '잔잔한 피아노',   desc: '클래식 피아노 아르페지오', file: 'assets/bgm/piano.mp3' },
+    { value: 'guitar',   label: '어쿠스틱 기타',   desc: '따뜻한 나일론 기타',       file: 'assets/bgm/guitar.mp3' },
+    { value: 'waltz',    label: '스트링 왈츠',     desc: '로맨틱 3/4 박자 현악',      file: 'assets/bgm/waltz.mp3' },
+    { value: 'musicbox', label: '오르골',          desc: '따뜻한 오르골 · 벨',        file: 'assets/bgm/musicbox.mp3' }
+  ];
+
+  /* 이전 이름 · 값 → 지금 템플릿 (저장된 데이터·주소 호환) */
+  var TEMPLATE_ALIAS = {
+    type: 'lettering', 'letter': 'lettering',
+    snap: 'tv', 'retro-snap': 'tv',
+    frame: 'editorial', journal: 'editorial', 'vintage-journal': 'editorial',
+    'emboss-frame': 'editorial', envelope: 'editorial', arch: 'editorial',
+    'lace-ribbon': 'editorial', 'sheer-drape': 'editorial',
+    'ribbon-letter': 'lettering', 'contact-sheet': 'tv', polaroid: 'tv',
+    'ring-binder': 'noir'
   };
+  function normTemplate(v) {
+    if (!v) return 'tv';
+    if (TEMPLATE_ALIAS[v]) return TEMPLATE_ALIAS[v];
+    for (var i = 0; i < TEMPLATES.length; i++) if (TEMPLATES[i].value === v) return v;
+    return 'tv';
+  }
+  function normOpeningEffect(v) {
+    for (var i = 0; i < OPENING_EFFECTS.length; i++) if (OPENING_EFFECTS[i].value === v) return v;
+    return 'veil';
+  }
+  function bgmTrack(v) {
+    for (var i = 0; i < BGM_TRACKS.length; i++) if (BGM_TRACKS[i].value === v) return BGM_TRACKS[i];
+    return BGM_TRACKS[0];
+  }
+
+  /* 템플릿별 기본 문구 — template/config.js 기본값과 같습니다. */
+  var TEMPLATE_DEFAULTS = {
+    editorial: { script: "You're invited" },
+    lettering: { kicker: 'THE WEDDING INVITATION', script: 'save the date', foot: 'INVITATION' },
+    tv:        { line1: "YOU'RE INVITED", line2: 'TO THE WEDDING OF' },
+    noir:      {}
+  };
+
+  /* 스케치(판화 일러스트)를 넣는 자리 */
+  var SKETCH_PARTS = [
+    { key: 'cover',      label: '표지' },
+    { key: 'invitation', label: '초대의 글' },
+    { key: 'info',       label: '예식 안내' },
+    { key: 'day',        label: '예식일' },
+    { key: 'closing',    label: '마무리' }
+  ];
 
   /* ── 4. 기본값 ─────────────────────────────────────────────────────────── */
   var DEFAULT_DATA = {
-    intro: { enabled: false, text: '' },
+    intro: { enabled: true, text: '' },
 
     couple: {
       groomName: '김도윤', groomNameEn: 'DOYUN',
@@ -158,7 +204,7 @@
       enabled: true,
       question: 'attend',      /* attend | bus */
       note: '참석 여부를 남겨 주시면\n자리와 식사를 준비하는 데 큰 도움이 됩니다.',
-      deadline: '5월 1일까지 회신 부탁드립니다.'
+      deadline: '5월 1일까지 알려 주세요.'
     },
 
     guestbook: { enabled: true, note: '따뜻한 축하의 한마디를 남겨 주세요.' },
@@ -176,38 +222,26 @@
       ]
     },
 
-    theme: { mode: 'light', opening: 'tv', closing: 'letter' },
+    /*  template : 표지 + 하단 전체 디자인 (tv | editorial | lettering | noir)
+     *  opening  : 청첩장을 열 때 열리는 화면 (veil | curtain | fade | none)
+     *  opening 은 예전 데이터의 '템플릿' 값을 그대로 물려받습니다. */
+    theme: { mode: 'light', template: 'tv', opening: 'veil', closing: 'letter' },
 
-    bgm: { title: 'Spring Letter' },
-
-    /* ── 섹션 추가 블록 (편집기 [섹션 추가]로 넣을 때 켜집니다) ─────────── */
-    form: {
-      enabled: false,
-      title: '참석 여부와 식사 선택',
-      note: '신청서에 참석 여부와 식사 선택을 남겨 주세요.\n' +
-        '자리와 식사를 준비하는 데 큰 도움이 됩니다.',
-      button: '신청서 작성하기',
-      url: ''            /* 구글폼 등 외부 신청서 주소. 비우면 이 청첩장의 RSVP로 연결됩니다. */
+    sketch: {
+      enabled: true,
+      cover: true, invitation: true, info: true, day: true, closing: true
     },
 
-    contactcard: {
-      enabled: false,
+    bgm: {
+      track: 'piano',        /* 내장 음원 4곡 */
+      customName: '',        /* 직접 등록한 파일 이름 */
+      customUrl: '',         /* 직접 등록한 음원 주소 */
+      customDataUrl: '',     /* 직접 등록한 파일(base64) */
       title: '',
-      note: '궁금한 점은 편하게 연락 주세요.',
-      role: '신랑',
-      name: '김도윤',
-      phone: '010-2345-6789',
-      script: 'with love'
+      autoplay: true
     },
 
-    dresscode: {
-      enabled: false,
-      title: '',
-      note: '특별한 날, 함께 어울리는 색으로 와 주시면\n더없이 기쁘겠습니다.',
-      colors: ['#4E1218', '#8A7A5F', '#EDE4D4']   /* 붓 터치 견본 (2~3개) */
-    },
-
-    sections: SECTIONS.filter(function (s) { return !s.opt; }).map(function (s) {
+    sections: SECTIONS.map(function (s) {
       return { key: s.key, label: s.label, enabled: !!SECTION_DEFAULT_ON[s.key], fixed: !!s.fixed };
     })
   };
@@ -231,13 +265,11 @@
     return out;
   }
 
-  /* 섹션 목록은 저장된 순서를 존중하되,
-     · 예전 데이터(섹션 순서 필드가 없거나 일부만 있는 경우)에는 빠진 기본 항목을 '원래 자리'에 채웁니다.
-     · opt(블록) 항목은 자동으로 채우지 않습니다 — 편집기에서 추가한 것만 남습니다. */
+  /* 섹션 목록은 저장된 순서를 존중하되, 예전 데이터에 없는 기본 항목은 원래 자리에 채웁니다. */
   function sectionMeta(key) {
     return SECTIONS.filter(function (m) { return m.key === key; })[0] || null;
   }
-  function normalizeSections(saved, edited) {
+  function normalizeSections(saved) {
     var list = Array.isArray(saved) ? saved : [];
     var out = [];
     var seen = {};
@@ -247,15 +279,12 @@
       if (!meta || seen[s.key]) return;
       seen[s.key] = 1;
       out.push({
-        key: s.key, label: meta.label, fixed: !!meta.fixed, opt: !!meta.opt,
+        key: s.key, label: meta.label, fixed: !!meta.fixed,
         enabled: meta.fixed ? true : (s.enabled === undefined ? !!SECTION_DEFAULT_ON[s.key] : !!s.enabled)
       });
     });
-    /* 빠진 기본 항목은 앞선 항목 바로 뒤에 끼워 넣습니다 (기존 화면 순서를 그대로 유지)
-       단, 편집기에서 목록을 직접 고친 데이터(sectionsEdited)에는 채우지 않습니다. */
     SECTIONS.forEach(function (m, ci) {
-      if (edited) return;
-      if (seen[m.key] || m.opt) return;
+      if (seen[m.key]) return;
       var at = out.length;
       for (var i = ci - 1; i >= 0; i--) {
         var prev = -1;
@@ -263,7 +292,7 @@
         if (prev >= 0) { at = prev + 1; break; }
       }
       out.splice(at, 0, {
-        key: m.key, label: m.label, fixed: !!m.fixed, opt: false,
+        key: m.key, label: m.label, fixed: !!m.fixed,
         enabled: !!SECTION_DEFAULT_ON[m.key]
       });
       seen[m.key] = 1;
@@ -271,21 +300,38 @@
     return out;
   }
 
-  /* 블록(form/contactcard/dresscode)의 enabled 를 섹션 목록과 맞춥니다. */
-  var BLOCK_KEYS = { form: 'form', contactcard: 'contactcard', dresscode: 'dresscode' };
-  function syncBlocks(d) {
-    Object.keys(BLOCK_KEYS).forEach(function (key) {
-      var sec = d.sections.filter(function (s) { return s.key === key; })[0];
-      if (!d[key]) d[key] = {};
-      d[key].enabled = !!(sec && sec.enabled);
-    });
-    return d;
+  function isOpeningEffect(v) {
+    return OPENING_EFFECTS.some(function (o) { return o.value === v; });
+  }
+
+  /* 예전 데이터(테마 안에 opening 만 있던 시절)를 새 구조로 옮깁니다.
+     · raw.theme.template 이 없고 raw.theme.opening 이 있으면 그 값이 예전 템플릿 id 입니다.
+     · opening 이름(veil·curtain·fade·none)이 들어 있으면 오프닝 효과로 읽습니다. */
+  function migrateTheme(d, legacy, effectOverride) {
+    var t = d.theme || (d.theme = {});
+    if (legacy !== undefined && legacy !== null && legacy !== '') {
+      if (isOpeningEffect(legacy)) {
+        if (!effectOverride) t.openingEffect = legacy;
+        if (!t.template) t.template = 'tv';
+      } else {
+        t.template = normTemplate(legacy);
+      }
+    }
+    t.template = normTemplate(t.template);
+    t.openingEffect = normOpeningEffect(effectOverride || t.openingEffect || 'veil');
+    if (CLOSINGS.map(function (c) { return c.value; }).indexOf(t.closing) < 0) t.closing = 'letter';
+    t.opening = t.template;            /* 예전 필드 — 저장·URL 호환용으로 같은 값을 둡니다 */
+    return t;
   }
 
   function normalizeData(raw) {
-    var d = mergeData(DEFAULT_DATA, raw || {});
-    d.sections = normalizeSections(d.sections, !!d.sectionsEdited);
-    syncBlocks(d);
+    var src = raw || {};
+    var d = mergeData(DEFAULT_DATA, src);
+    var rawTheme = (src && src.theme) || {};
+    d.sections = normalizeSections(d.sections);
+    migrateTheme(d,
+      rawTheme.template === undefined ? rawTheme.opening : undefined,
+      rawTheme.openingEffect);
     /* 계좌 6개 고정 슬롯 */
     var base = DEFAULT_DATA.accounts.list;
     d.accounts.list = base.map(function (b, i) {
@@ -300,6 +346,13 @@
     /* 사진은 문자열 배열 */
     if (!Array.isArray(d.gallery.photos)) d.gallery.photos = [];
     d.gallery.photos = d.gallery.photos.filter(function (p) { return typeof p === 'string' && p; }).slice(0, 40);
+    /* 배경 음원 */
+    d.bgm.track = bgmTrack(d.bgm.track).value;
+    if (d.bgm.customUrl === undefined) d.bgm.customUrl = '';
+    if (d.bgm.customDataUrl === undefined) d.bgm.customDataUrl = '';
+    /* 스케치 토글 — 예전 데이터에는 없으므로 기본 켜짐 */
+    if (!isObj(d.sketch)) d.sketch = { enabled: true };
+    if (d.sketch.enabled === undefined) d.sketch.enabled = true;
     return d;
   }
 
@@ -329,8 +382,8 @@
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   }
 
-  /* ── 7. 사진 경로 ──────────────────────────────────────────────────────── */
-  /* 기본 샘플 사진은 template/assets 안에 있습니다. 루트 페이지(w.html)에서
+  /* ── 7. 사진 · 음원 경로 ─────────────────────────────────────────────── */
+  /* 기본 샘플 사진·음원은 template/assets 안에 있습니다. 루트 페이지(w.html)에서
      상대경로가 깨지지 않도록 template/ 접두사를 붙입니다. */
   function asset(path) {
     var p = String(path || '');
@@ -339,8 +392,14 @@
     if (p.indexOf('assets/') === 0) return 'template/' + p;
     return p;
   }
+  function bgmSource(d) {
+    var b = d.bgm || {};
+    if (b.customDataUrl) return b.customDataUrl;
+    if (b.customUrl) return /^(https?:|data:|blob:)/.test(b.customUrl) ? b.customUrl : asset(b.customUrl);
+    return asset(bgmTrack(b.track).file);
+  }
 
-  /* ── 8. 템플릿 config 변환 ─────────────────────────────────────────────── */
+  /* ── 8. 템플릿 config 변환 ────────────────────────────────────────────── */
   function parentOf(p) {
     if (!p || !p.name || p.hidden) return null;
     return { name: (p.late ? '故 ' : '') + p.name, phone: p.phone || '' };
@@ -365,6 +424,7 @@
     var dateText = fmtDateKR(c.date, c.hour, c.minute);
     var isBrideFirst = c.order === 'bride';
     var titleNames = (isBrideFirst ? c.brideName + ' · ' + c.groomName : c.groomName + ' · ' + c.brideName);
+    var track = bgmTrack(d.bgm.track);
 
     var info = [];
     if (d.venue.meal.enabled) {
@@ -373,6 +433,11 @@
 
     var gallery = d.gallery.photos.map(function (src, i) {
       return { src: asset(src), thumb: asset(src), alt: '웨딩 사진 ' + (i + 1) };
+    });
+
+    var sketch = { enabled: d.sketch.enabled !== false, parts: {} };
+    SKETCH_PARTS.forEach(function (p) {
+      sketch.parts[p.key] = sketch.enabled && d.sketch[p.key] !== false;
     });
 
     return {
@@ -384,28 +449,17 @@
         url: o.url || '',
         ogImage: ''
       },
-      theme: { mode: d.theme.mode, accent: '', browserBar: '' },
-      opening: Object.assign({ style: d.theme.opening }, OPENING_DEFAULTS),
-      /* 항목 순서·표시 여부와 추가 블록 — 공개 페이지·미리보기가 같은 값을 씁니다 */
+      theme: { mode: d.theme.mode, template: d.theme.template, accent: '', browserBar: '' },
+      opening: Object.assign({
+        style: d.theme.template,          /* 예전 이름 — 렌더러가 그대로 읽습니다 */
+        effect: d.theme.openingEffect
+      }, TEMPLATE_DEFAULTS),
+      intro: { enabled: d.intro.enabled !== false, text: d.intro.text || '' },
+      sketch: sketch,
+      /* 항목 순서·표시 여부 — 공개 페이지·미리보기가 같은 값을 씁니다 */
       sections: (d.sections || []).map(function (s) {
         return { key: s.key, label: s.label, enabled: !!s.enabled };
       }),
-      form: {
-        enabled: !!d.form.enabled,
-        title: d.form.title, note: d.form.note,
-        button: d.form.button, url: d.form.url
-      },
-      contactcard: {
-        enabled: !!d.contactcard.enabled,
-        title: d.contactcard.title, note: d.contactcard.note,
-        role: d.contactcard.role, name: d.contactcard.name,
-        phone: d.contactcard.phone, script: d.contactcard.script
-      },
-      dresscode: {
-        enabled: !!d.dresscode.enabled,
-        title: d.dresscode.title, note: d.dresscode.note,
-        colors: (d.dresscode.colors || []).slice(0, 3)
-      },
       closing: {
         style: d.theme.closing,
         letter: {
@@ -480,12 +534,14 @@
         privacy: '성함, 참석 인원은 예식 준비(좌석·식사 배정) 목적으로만 사용되며,\n예식 후 30일 이내에 모두 파기합니다.'
       },
       bgm: {
-        track: 'piano',
-        customAudioDataUrl: '',
-        url: '',
-        title: d.bgm.title || 'Spring Letter',
+        track: track.value,
+        trackLabel: track.label,
+        customUrl: d.bgm.customUrl || '',
+        customDataUrl: d.bgm.customDataUrl || '',
+        url: bgmSource(d),
+        title: d.bgm.title || track.label,
         artist: 'for the wedding day',
-        autoplay: true
+        autoplay: d.bgm.autoplay !== false
       },
       share: {
         kakaoKey: '',
@@ -555,8 +611,12 @@
     SECTIONS: SECTIONS,
     TABS: TABS,
     THEMES: THEMES,
-    OPENINGS: OPENINGS,
+    TEMPLATES: TEMPLATES,
+    OPENINGS: TEMPLATES,          /* 예전 이름 — 편집기·랜딩 호환 */
+    OPENING_EFFECTS: OPENING_EFFECTS,
     CLOSINGS: CLOSINGS,
+    BGM_TRACKS: BGM_TRACKS,
+    SKETCH_PARTS: SKETCH_PARTS,
     DEFAULT_DATA: DEFAULT_DATA,
     DEMO_INVITATION: DEMO_INVITATION,
     DEMO_RSVPS: DEMO_RSVPS,
@@ -565,7 +625,10 @@
     mergeData: mergeData,
     normalizeData: normalizeData,
     normalizeSections: normalizeSections,
-    syncBlocks: syncBlocks,
+    normTemplate: normTemplate,
+    normOpeningEffect: normOpeningEffect,
+    bgmTrack: bgmTrack,
+    bgmSource: bgmSource,
     dataToConfig: dataToConfig,
     asset: asset,
     fmtDateKR: fmtDateKR,

@@ -136,6 +136,10 @@
         state.mode = 'preview';
         setTimeout(function () { afterRender(d.config); }, 40);
       }
+      if (d.type === 'wedding-play-opening') {
+        /* 편집기의 [오프닝 미리보기] — 열리는 화면을 한 번 더 재생합니다 */
+        if (typeof window.__wpPlayOpening === 'function') window.__wpPlayOpening();
+      }
     });
   }
 
@@ -153,7 +157,6 @@
     fixMapLinks();
     renderGuestbook();
     renderHearts();
-    showIntro();
     notifyParent();
   }
 
@@ -372,30 +375,6 @@
       });
     }
     return new Promise(function (res) { setTimeout(function () { res((state.hearts || 0) + 1); }, 260); });
-  }
-
-  /* ── 6. 인트로 ────────────────────────────────────────────────────────── */
-  function showIntro() {
-    if (isPreview) return;
-    if (!sectionOn('intro')) return;
-    if (document.querySelector('.w-intro')) return;
-    var c = state.data.couple;
-    var text = state.data.intro.text || (c.groomName + ' · ' + c.brideName);
-    var veil = document.createElement('div');
-    veil.className = 'w-intro';
-    veil.innerHTML = '<p class="w-intro__text">' + esc(text) + '</p>';
-    document.body.appendChild(veil);
-    requestAnimationFrame(function () { veil.classList.add('is-on'); });
-    var close = function () {
-      veil.classList.add('is-out');
-      setTimeout(function () {
-        veil.remove();
-        /* 표지의 브라운관 파워온은 베일이 다 걷힌 뒤에 켭니다 (template/app.js) */
-        try { document.dispatchEvent(new Event('w-intro-closed')); } catch (e) {}
-      }, 720);
-    };
-    setTimeout(close, 2400);
-    veil.addEventListener('click', close);
   }
 
   /* ── 7. RSVP 저장 ─────────────────────────────────────────────────────── */

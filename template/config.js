@@ -33,71 +33,49 @@ const WEDDING_CONFIG = {
     // 'light'    : 아이보리 종이 + 차콜 잉크
     // 'gray'     : 포그 그레이 (저채도 에디토리얼) · 'mint' : 세이지
     mode: 'wine',
+    // 전체 템플릿 4종 — 표지와 하단 영역이 한 벌로 바뀝니다.
+    //  'tv' 레트로 TV · 'editorial' 에디토리얼 · 'lettering' 레터링 · 'noir' 느와르
+    template: 'tv',
     // 포인트 색을 직접 바꾸고 싶을 때만 채우세요. 비우면 테마 기본 골드를 씁니다.
     accent: '',
     // 브라우저 상단 주소창 색 (모바일). 비우면 테마 기본 배경색을 씁니다.
     browserBar: ''
   },
 
-  /* ── 3. 시작 화면 (오프닝) 6종 ─────────────────────────────────────────── */
-  //  가을·겨울 빈티지 모던: 딥 컬러 블록 · 스크립트 레터링 · 판화 스케치.
+  /* ── 3. 오프닝 (열리는 화면) 4종 ───────────────────────────────────────── */
+  //  청첩장을 열 때 처음 나타나는 연출입니다. 표지·하단 디자인은 theme.template 이 정합니다.
   opening: {
-    // 'tv'        : 레트로 TV — 브라운관 화면 속 사진 (기본값)
-    // 'editorial' : 흑백 사진 위 스크립트 이름
-    // 'frame'     : 빈티지 저널 — The WEDDING day
-    // 'type'      : 레터링 온리 — 사진 없는 활자 표지
-    // 'snap'      : 레트로 스냅 — 폴라로이드 한 장
-    // 'noir'      : 느와르 — 딥 컬러 블록 + 얇은 괘선
-    style: 'tv',
+    // 'veil'    : 종이 베일이 위로 걷힙니다 (기본값)
+    // 'curtain' : 좌우 커튼이 열립니다
+    // 'fade'    : 어두운 화면에서 천천히 밝아집니다
+    // 'none'    : 연출 없이 바로 열립니다
+    effect: 'veil',
 
+    /* 템플릿별 표지 문구 */
     editorial: {
-      kicker: 'THE WEDDING OF',        // 좌상단 작은 문구
-      script: "You're invited"          // 이름 위 한 줄
-    },
-    frame: {
-      the: 'The',                      // 마스트헤드 위 스크립트
-      headline: 'WEDDING',             // 큰 세리프
-      day: 'day'                       // 아래 스크립트
+      script: "You're invited"         // 표지 최상단 한 줄
     },
     tv: {
       line1: "YOU'RE INVITED",         // 위쪽 작은 문구 1줄
-      line2: 'TO THE WEDDING OF',      //           작은 문구 2줄
-      cta: 'OPEN INVITATION'           // 알약 버튼 문구
+      line2: 'TO THE WEDDING OF'       //           작은 문구 2줄
     },
-    type: {
+    lettering: {
       kicker: 'THE WEDDING INVITATION',
       script: 'save the date',
       foot: 'INVITATION'
-    },
-    snap: {
-      script: 'our first day'          // 사진 아래 손글씨 한 줄
-    },
-    noir: {
-      label: 'THE WEDDING INVITATION'  // 상단 작은 문구
     }
   },
 
-  /* ── 3-3. 추가 블록 (편집기 [섹션 추가]로 켜는 블록들) ──────────────────── */
-  //  enabled:false 이면 청첩장에 나오지 않습니다. 편집기에서 넣으면 켜집니다.
-  form: {
-    enabled: false,
-    title: '참석 여부와 식사 선택',
-    note: '신청서에 참석 여부와 식사 선택을 남겨 주세요.\n자리와 식사를 준비하는 데 큰 도움이 됩니다.',
-    button: '신청서 작성하기',
-    url: ''
+  /* ── 3-1. 오프닝 문구 (열리는 화면에 띄우는 글) ────────────────────────── */
+  intro: {
+    enabled: true,
+    text: ''                           // 비우면 두 사람의 이름
   },
-  contactcard: {
-    enabled: false,
-    title: '',
-    note: '궁금한 점은 편하게 연락 주세요.',
-    role: '신랑', name: '김도윤', phone: '010-2345-6789',
-    script: 'with love'
-  },
-  dresscode: {
-    enabled: false,
-    title: '',
-    note: '특별한 날, 함께 어울리는 색으로 와 주시면\n더없이 기쁘겠습니다.',
-    colors: ['#4E1218', '#8A7A5F', '#EDE4D4']
+
+  /* ── 3-2. 스케치 아이콘 — 자리별로 켜고 끕니다 ─────────────────────────── */
+  sketch: {
+    enabled: true,
+    cover: true, invitation: true, info: true, day: true, closing: true
   },
 
   /* ── 3-2. 하단 클로징 (3종) ────────────────────────────────────────────── */
@@ -185,17 +163,6 @@ const WEDDING_CONFIG = {
     ]
   },
 
-  /* ── 5-2. 드레스 코드 팔레트 ───────────────────────────────────────────── */
-  dressCode: {
-    line: '딥 톤과 크림 컬러로 맞춰 주시면\n더욱 어울리는 하루가 됩니다.',
-    colors: [
-      { name: 'WINE',  hex: '#4E1218' },
-      { name: 'NOIR',  hex: '#141110' },
-      { name: 'IVORY', hex: '#F5EFE6' },
-      { name: 'OLIVE', hex: '#6B5C43' }
-    ]
-  },
-
   /* ── 6. 초대의 글 ──────────────────────────────────────────────────────── */
   invitation: {
     quote: '한 사람이 다른 한 사람의 하루가 되어,\n서로의 계절을 함께 걷겠습니다.',
@@ -243,8 +210,7 @@ const WEDDING_CONFIG = {
   info: [
     { icon: 'meal', title: '식사 안내', text: '예식 후 3층 연회홀에서\n뷔페로 준비했습니다.' },
     { icon: 'parking', title: '주차 안내', text: '건물 지하 1~3층\n2시간 무료 주차' },
-    { icon: 'camera', title: '포토부스', text: '2층 로비에서 사진을\n남겨 주세요.' },
-    { icon: 'dress', title: '드레스 코드', text: '아이보리 · 베이지 톤으로\n맞춰 주시면 좋아요.' }
+    { icon: 'camera', title: '포토부스', text: '2층 로비에서 사진을\n남겨 주세요.' }
   ],
 
   /* ── 10. 마음 전하실 곳 (계좌) ─────────────────────────────────────────── */
@@ -270,23 +236,21 @@ const WEDDING_CONFIG = {
     endpoint: '',
     // 구글폼으로 받고 싶다면 주소를 넣으세요. 넣으면 폼 대신 버튼이 표시됩니다.
     googleFormUrl: '',
-    deadlineText: '5월 1일까지 회신 부탁드립니다.',
+    deadlineText: '5월 1일까지 알려 주세요.',
     privacy: '성함, 연락처, 참석 인원은 예식 준비(좌석·식사 배정) 목적으로만 사용되며,\n예식 후 30일 이내에 모두 파기합니다.'
   },
 
   /* ── 12. 배경 음악 ─────────────────────────────────────────────────────── */
   bgm: {
-    // ① 내장곡 3종 중 선택 — 음원 파일이 없어도 브라우저가 직접 연주합니다.
-    //    'piano'      잔잔한 피아노 아르페지오
-    //    'musicbox'   따뜻한 오르골 · 하프
-    //    'waltz'      로맨틱 왈츠 (3/4 박자)
+    // 내장 음원 4곡 — template/assets/bgm 안의 mp3 를 그대로 씁니다.
+    //    'piano'    잔잔한 클래식 피아노
+    //    'guitar'   따뜻한 어쿠스틱 기타
+    //    'waltz'    로맨틱 스트링 왈츠
+    //    'musicbox' 따뜻한 오르골
     track: 'piano',
-    // ② 직접 첨부한 음원(base64 data URI). 비어 있으면 위 내장곡을 씁니다.
-    //    editor.html 에서 mp3/m4a 파일을 고르면 이 값이 자동으로 채워집니다.
-    customAudioDataUrl: '',
-    // ③ mp3 주소(URL). 첨부 파일이 없을 때 이 주소를 재생합니다.
-    url: '',
-    title: 'Spring Letter',
+    // 직접 등록한 음원 주소(mp3). 비어 있으면 위 내장 음원을 씁니다.
+    customUrl: '',
+    title: '',
     artist: 'for the wedding day',
     // true: 첫 화면에서 스크롤/터치하면 자동 재생 시도
     autoplay: true

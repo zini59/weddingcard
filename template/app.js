@@ -159,9 +159,10 @@
     return close;
   }
 
-  /* ── 1. 테마 · 시작화면 상태 ───────────────────────────────────────────── */
+  /* ── 1. 테마 · 템플릿 · 오프닝 상태 ────────────────────────────────────── */
   var STORE_THEME = 'wv2-theme';
-  var STORE_OPEN = 'wv2-opening';
+  var STORE_TEMPLATE = 'wv2-template';
+  var STORE_OPEN_EFFECT = 'wv2-opening-effect';
   var STORE_CLOSE = 'wv2-closing';
 
   var THEMES = ['wine', 'charcoal', 'forest', 'navy', 'light', 'gray', 'mint'];
@@ -176,25 +177,32 @@
   /* 이전 값(dark)은 새 이름(charcoal)으로 이어 받습니다 */
   function normTheme(v) { if (v === 'dark') return 'charcoal'; return THEMES.indexOf(v) >= 0 ? v : 'wine'; }
 
-  /* 오프닝 6종 — 실제 인쇄물·에디토리얼 계열 */
-  var OPENINGS = ['tv', 'editorial', 'frame', 'type', 'snap', 'noir'];
-  var OPENING_LABEL = {
-    'editorial': '에디토리얼', 'frame': '빈티지 저널', 'tv': '레트로 TV',
-    'type': '레터링', 'snap': '레트로 스냅', 'noir': '느와르'
+  /* 전체 템플릿 4종 — 표지와 하단 영역이 한 벌로 바뀝니다. */
+  var TEMPLATES = ['tv', 'editorial', 'lettering', 'noir'];
+  var TEMPLATE_LABEL = {
+    tv: '레트로 TV', editorial: '에디토리얼', lettering: '레터링', noir: '느와르'
   };
-  /* 이전 버전(v2)에 저장된 값 → 새 오프닝 */
-  /* 'arch'(아치 스플릿)는 목록에서 빠졌습니다. 저장된 값이 남아 있으면
-     사진 위에 이름을 얹는 기본형 'editorial'로 안전하게 대체합니다. */
-  var OPENING_ALIAS = {
-    'emboss-frame': 'frame', 'envelope': 'editorial', 'ribbon-letter': 'type',
-    'contact-sheet': 'snap', 'polaroid': 'snap',
-    'arch': 'editorial', 'lace-ribbon': 'editorial',
-    'sheer-drape': 'editorial', 'ring-binder': 'noir'
+  /* 이전 버전에 저장된 값 → 지금 템플릿.
+     레트로 스냅(snap) · 빈티지 저널(frame) · 레터링(type)은 목록에서 빠졌습니다. */
+  var TEMPLATE_ALIAS = {
+    type: 'lettering', 'letter': 'lettering',
+    snap: 'tv', 'retro-snap': 'tv', 'contact-sheet': 'tv', polaroid: 'tv',
+    frame: 'editorial', journal: 'editorial', 'vintage-journal': 'editorial',
+    'emboss-frame': 'editorial', 'envelope': 'editorial', 'arch': 'editorial',
+    'lace-ribbon': 'editorial', 'sheer-drape': 'editorial',
+    'ribbon-letter': 'lettering', 'ring-binder': 'noir'
   };
-  function normOpening(v) {
-    if (OPENINGS.indexOf(v) >= 0) return v;
-    if (OPENING_ALIAS[v]) return OPENING_ALIAS[v];
+  function normTemplate(v) {
+    if (TEMPLATES.indexOf(v) >= 0) return v;
+    if (TEMPLATE_ALIAS[v]) return TEMPLATE_ALIAS[v];
     return 'tv';
+  }
+
+  /* 오프닝(열리는 화면) 4종 */
+  var OPENING_EFFECTS = ['veil', 'curtain', 'fade', 'none'];
+  var EFFECT_LABEL = { veil: '베일', curtain: '커튼', fade: '페이드', none: '없음' };
+  function normEffect(v) {
+    return OPENING_EFFECTS.indexOf(v) >= 0 ? v : 'veil';
   }
 
   var CLOSINGS = ['letter', 'polaroid', 'editorial'];
@@ -202,7 +210,8 @@
 
   var STATE = {
     theme: normTheme(CFG.theme && CFG.theme.mode),
-    opening: normOpening((CFG.opening && CFG.opening.style) || 'tv'),
+    template: normTemplate((CFG.theme && CFG.theme.template) || (CFG.opening && CFG.opening.style)),
+    effect: normEffect(CFG.opening && CFG.opening.effect),
     closing: (CFG.closing && CFG.closing.style) || 'letter'
   };
   if (CLOSINGS.indexOf(STATE.closing) < 0) STATE.closing = 'letter';
@@ -210,10 +219,12 @@
   if (CFG.demoMode) {
     try {
       var st = localStorage.getItem(STORE_THEME);
-      var so = localStorage.getItem(STORE_OPEN);
+      var stp = localStorage.getItem(STORE_TEMPLATE) || localStorage.getItem('wv2-opening');
+      var sef = localStorage.getItem(STORE_OPEN_EFFECT);
       var sc = localStorage.getItem(STORE_CLOSE);
       if (THEMES.indexOf(st) >= 0) STATE.theme = st;
-      if (so) STATE.opening = normOpening(so);
+      if (stp) STATE.template = normTemplate(stp);
+      if (sef) STATE.effect = normEffect(sef);
       if (CLOSINGS.indexOf(sc) >= 0) STATE.closing = sc;
     } catch (e) { /* 사생활 보호 모드 등 */ }
   }
@@ -235,15 +246,29 @@
     if (CFG.demoMode) { try { localStorage.setItem(STORE_THEME, STATE.theme); } catch (e) {} }
   }
 
-  function setOpening(style, replay) {
-    style = normOpening(style);
-    STATE.opening = style;
-    document.documentElement.setAttribute('data-opening', style);
-    if (CFG.demoMode) { try { localStorage.setItem(STORE_OPEN, style); } catch (e) {} }
-    renderCover();
+  function applyTemplate(name) {
+    STATE.template = normTemplate(name);
+    var root = document.documentElement;
+    root.setAttribute('data-template', STATE.template);
+    root.setAttribute('data-opening', STATE.template);   /* 예전 선택자 호환 */
+    return STATE.template;
+  }
+
+  function setTemplate(name, replay) {
+    var before = STATE.template;
+    applyTemplate(name);
+    if (CFG.demoMode) { try { localStorage.setItem(STORE_TEMPLATE, STATE.template); } catch (e) {} }
+    if (before !== STATE.template) renderCover();
     syncDemoBar();
     window.scrollTo({ top: 0, behavior: 'auto' });
     if (replay) playOpening();
+  }
+
+  function setOpeningEffect(name) {
+    STATE.effect = normEffect(name);
+    document.documentElement.setAttribute('data-opening-effect', STATE.effect);
+    if (CFG.demoMode) { try { localStorage.setItem(STORE_OPEN_EFFECT, STATE.effect); } catch (e) {} }
+    syncDemoBar();
   }
 
   function setClosing(style) {
@@ -411,8 +436,16 @@
       '</svg>'
   };
   function etch(name) { return ETCH[name] || ''; }
+  /* 스케치(판화) 아이콘 — 편집기에서 자리별로 끌 수 있습니다. */
+  function canSketch(part) {
+    var s = CFG.sketch || {};
+    if (s.enabled === false) return false;
+    if (s.parts && s.parts[part] === false) return false;
+    return true;
+  }
+  function etchIn(part, name) { return canSketch(part) ? etch(name) : ''; }
 
-  /* ── 오프닝 A · 에디토리얼 — 사진 위 스크립트 레터링 ──────────────────── */
+  /* ── 템플릿 A · 에디토리얼 — 사진 위 세리프 레터링 ───────────────────── */
   function coverEditorial() {
     var c = CFG.cover, g = CFG.groom, b = CFG.bride, w = CFG.wedding;
     var o = (CFG.opening && CFG.opening.editorial) || {};
@@ -423,11 +456,9 @@
         '<div class="cv-ed__shade"></div>' +
         '<div class="cv-ed__rule"></div>' +
         '<header class="cv-ed__top">' +
-          '<span>' + esc(o.kicker || 'THE WEDDING OF') + '</span>' +
-          '<span>' + esc(String(WDATE.getFullYear())) + '</span>' +
+          '<p class="cv-ed__kicker">' + esc(o.script || "You're invited") + '<br>TO THE WEDDING OF</p>' +
         '</header>' +
         '<div class="cv-ed__center">' +
-          '<p class="cv-ed__kicker">' + esc(o.script || "You're invited") + '<br>TO THE WEDDING OF</p>' +
           '<div class="cv-ed__script cv-names">' +
             coupleBlock('', { groom: scriptName(g.englishName), bride: scriptName(b.englishName), amp: '&amp;' }) +
           '</div>' +
@@ -444,30 +475,8 @@
       '</div>';
   }
 
-  /* ── 오프닝 B · 빈티지 저널 — The WEDDING day ─────────────────────────── */
-  function coverFrame() {
-    var c = CFG.cover, g = CFG.groom, b = CFG.bride, w = CFG.wedding;
-    var o = (CFG.opening && CFG.opening.frame) || {};
-    return '<div class="cv-fr">' +
-        '<div class="cv-fr__mast">' +
-          '<span class="cv-fr__the">' + esc(o.the || 'The') + '</span>' +
-          '<h1 class="cv-fr__wed">' + esc(o.headline || 'WEDDING') + '</h1>' +
-          '<span class="cv-fr__day">' + esc(o.day || 'day') + '</span>' +
-        '</div>' +
-        '<figure class="cv-fr__photo"><img src="' + esc(c.photo) + '" alt="' + namesAlt() +
-          '" fetchpriority="high" decoding="async"></figure>' +
-        '<div class="cv-fr__names cv-names">' +
-          coupleBlock('', { groom: scriptName(g.englishName), bride: scriptName(b.englishName), amp: '&amp;' }) +
-        '</div>' +
-        '<p class="cv-fr__kr">' + esc(g.name + ' · ' + b.name) + '</p>' +
-        '<p class="cv-fr__meta">' + esc(dateLineEN(WDATE)) + '</p>' +
-        '<div class="cv-fr__band"><span>' + esc(w.venue) + '</span>' +
-          '<span>' + esc(w.hall) + '</span></div>' +
-      '</div>';
-  }
-
-  /* ── 오프닝 C · 레트로 TV — 브라운관 속 사진 ──────────────────────────── */
-  /* TV 본체는 이미지 없이 CSS로만 그립니다. 사진만 <img>로 화면 안에 들어갑니다. */
+  /* ── 템플릿 C · 레트로 TV — 브라운관 속 사진 ──────────────────────────── */
+  /* TV 본체는 PNG 프레임(template/assets/retro-tv-frame)으로 그리고, 사진만 화면 안에 들어갑니다. */
   function coverTv() {
     var c = CFG.cover, g = CFG.groom, b = CFG.bride, w = CFG.wedding;
     var o = (CFG.opening && CFG.opening.tv) || {};
@@ -475,7 +484,7 @@
     var screen = photo
       ? '<figure class="cv-tv__photo"><img src="' + esc(photo) + '" alt="' + namesAlt() +
         '" fetchpriority="high" decoding="async"></figure>'
-      : '<div class="cv-tv__noimg">' + etch('sprig') + '<span>NO SIGNAL</span></div>';
+      : '<div class="cv-tv__noimg">' + etchIn('cover', 'sprig') + '<span>NO SIGNAL</span></div>';
     return '<div class="cv-tv">' +
         '<div class="cv-tv__top">' +
           '<p class="cv-tv__kicker">' + esc(o.line1 || "YOU'RE INVITED") + '<br>' +
@@ -498,23 +507,20 @@
             '<span class="cv-tv__case" aria-hidden="true"></span>' +
           '</div>' +
         '</div>' +
-        '<button type="button" class="cv-tv__open" data-act="open-invitation">' +
-          '<span aria-hidden="true">✦</span>' + esc(o.cta || 'OPEN INVITATION') +
-          '<span aria-hidden="true">✦</span></button>' +
         '<p class="cv-tv__meta">' + esc(dateLineEN(WDATE)) + '</p>' +
         '<p class="cv-tv__kr">' + esc(g.name) + ' · ' + esc(b.name) + '</p>' +
         '<p class="cv-tv__venue">' + esc(w.venue) + '</p>' +
       '</div>';
   }
 
-  /* ── 오프닝 D · 레터링 — 사진 없는 빈티지 활자 표지 ───────────────────── */
-  function coverType() {
+  /* ── 템플릿 B · 레터링 — 사진 없는 빈티지 활자 표지 ───────────────────── */
+  function coverLettering() {
     var g = CFG.groom, b = CFG.bride, w = CFG.wedding;
-    var o = (CFG.opening && CFG.opening.type) || {};
+    var o = (CFG.opening && CFG.opening.lettering) || (CFG.opening && CFG.opening.type) || {};
     var d = WDATE;
     return '<div class="cv-ty">' +
-        '<div class="cv-ty__top"><span>' + esc(o.kicker || 'THE WEDDING INVITATION') + '</span>' +
-          '<span>' + esc(String(d.getFullYear())) + '</span></div>' +
+        '<div class="cv-ty__top"><span class="cv-ty__kicker">' + esc(o.kicker || 'THE WEDDING INVITATION') + '</span>' +
+          '<span class="cv-ty__year">' + esc(String(d.getFullYear())) + '</span></div>' +
         '<div class="cv-ty__center">' +
           '<p class="cv-ty__pre">' + esc(o.script || 'save the date') + '</p>' +
           '<h1 class="cv-ty__names">' + esc(scriptName(g.englishName)) +
@@ -524,67 +530,39 @@
             '<i></i>' + esc(WD_EN_SHORT[d.getDay()]) + '<i></i>' +
             esc(h12(d) + ':' + pad(d.getMinutes()) + ' ' + ampm(d)) + '</p>' +
           '<p class="cv-ty__venue">' + esc(w.venue + ' · ' + w.hall) + '</p>' +
-          '<div class="cv-ty__etch" aria-hidden="true">' + etch('sprig') + '</div>' +
+          (canSketch('cover') ? '<div class="cv-ty__etch" aria-hidden="true">' + etch('sprig') + '</div>' : '') +
         '</div>' +
         '<p class="cv-ty__foot">' + esc(o.foot || 'INVITATION') + '</p>' +
       '</div>';
   }
 
-  /* ── 오프닝 E · 레트로 스냅 — 폴라로이드 한 장 ────────────────────────── */
-  function coverSnap() {
-    var c = CFG.cover, g = CFG.groom, b = CFG.bride;
-    var o = (CFG.opening && CFG.opening.snap) || {};
-    return '<div class="cv-snap">' +
-        '<div class="cv-snap__stack">' +
-          '<span class="cv-snap__back" aria-hidden="true"></span>' +
-          '<figure class="cv-snap__card">' +
-            '<span class="cv-snap__tape" aria-hidden="true"></span>' +
-            '<img src="' + esc(c.photo) + '" alt="' + namesAlt() + '" fetchpriority="high" decoding="async">' +
-            '<figcaption class="cv-snap__hand">' + esc(o.script || 'our first day') + '</figcaption>' +
-          '</figure>' +
-        '</div>' +
-        '<p class="cv-snap__names">' + esc(scriptName(g.englishName)) +
-          '<span>&amp;</span>' + esc(scriptName(b.englishName)) + '</p>' +
-        '<p class="cv-snap__kr">' + esc(g.name + ' · ' + b.name) + '</p>' +
-        '<div class="cv-snap__meta">' + coverMeta() + '</div>' +
-      '</div>';
-  }
-
-  /* ── 오프닝 F · 느와르 — 딥 컬러 블록 + 얇은 괘선 ─────────────────────── */
+  /* ── 템플릿 D · 느와르 — 딥 컬러 블록 + 얇은 괘선 ─────────────────────── */
   function coverNoir() {
     var c = CFG.cover, g = CFG.groom, b = CFG.bride, w = CFG.wedding;
-    var o = (CFG.opening && CFG.opening.noir) || {};
     return '<div class="cv-noir">' +
-        '<span class="cv-noir__no">N° 01</span>' +
-        '<span class="cv-noir__side" aria-hidden="true">THE WEDDING DAY · ' +
-          esc(String(WDATE.getFullYear())) + '</span>' +
-        '<p class="cv-noir__top">' + esc(o.label || 'THE WEDDING INVITATION') + '</p>' +
         '<figure class="cv-noir__photo"><img src="' + esc(c.photo) + '" alt="' + namesAlt() +
           '" fetchpriority="high" decoding="async"></figure>' +
         '<p class="cv-noir__names">' + esc(scriptName(g.englishName)) +
           '<span class="cover__amp">&amp;</span>' + esc(scriptName(b.englishName)) + '</p>' +
         '<p class="cv-noir__sub"><span>' + esc(dateLineEN(WDATE)) + '</span>' +
           '<span>' + esc(w.venue + ' · ' + w.hall) + '</span></p>' +
-        '<div class="cv-noir__etch" aria-hidden="true">' + etch('sprig') + '</div>' +
+        (canSketch('cover') ? '<div class="cv-noir__etch" aria-hidden="true">' + etch('sprig') + '</div>' : '') +
       '</div>';
   }
 
   var COVERS = {
     'editorial': { cls: 'cover--editorial', html: coverEditorial },
-    'frame': { cls: 'cover--frame', html: coverFrame },
     'tv': { cls: 'cover--tv', html: coverTv },
-    'type': { cls: 'cover--type', html: coverType },
-    'snap': { cls: 'cover--snap', html: coverSnap },
+    'lettering': { cls: 'cover--type', html: coverLettering },
     'noir': { cls: 'cover--noir', html: coverNoir }
   };
 
   function renderCover() {
     var sec = el('sec-cover');
-    var pick = COVERS[STATE.opening] || COVERS['tv'];
+    var pick = COVERS[STATE.template] || COVERS['tv'];
     sec.className = 'cover ' + pick.cls;
     sec.innerHTML = pick.html();
-    document.documentElement.setAttribute('data-opening', STATE.opening);
-    bindEnvelope();
+    applyTemplate(STATE.template);
     bindOpeningCta();
     bindTvPower();
     setupReveal();
@@ -667,7 +645,7 @@
     var o = (CFG.closing && CFG.closing.letter) || {};
     var g = CFG.groom, b = CFG.bride;
     return '<div class="cl-letter">' +
-        '<div class="etch etch--ribbon" aria-hidden="true">' + etch('ribbon') + '</div>' +
+        (canSketch('closing') ? '<div class="etch etch--ribbon" aria-hidden="true">' + etch('ribbon') + '</div>' : '') +
         '<p class="cl-letter__script">' + esc(o.script || 'Thank you') + '</p>' +
         '<p class="cl-letter__line">' + esc(o.line ||
           '두 사람의 첫날을 함께해 주셔서 감사합니다.\n보내 주신 마음 오래 간직하겠습니다.') + '</p>' +
@@ -740,9 +718,33 @@
 
   /* ── 3. 오프닝 연출 ─────────────────────────────────────────────────────── */
   /* 스플래시 인트로는 없앴습니다. 편지 봉투만 스스로 열립니다. */
-  function playOpening() {
-    if (STATE.opening === 'envelope') bindEnvelope(true);
+  function playOpening(force) {
+    if (force !== true && CFG.intro && CFG.intro.enabled === false) return;
+    if (STATE.effect === 'none') return;
+    if (document.querySelector('.w-open')) return;
+    var g = CFG.groom || {}, b2 = CFG.bride || {};
+    var text = (CFG.intro && CFG.intro.text) || ((g.name || '') + ' · ' + (b2.name || ''));
+    var veil = document.createElement('div');
+    veil.className = 'w-open w-open--' + STATE.effect;
+    veil.innerHTML = '<span class="w-open__panel" aria-hidden="true"></span>' +
+      '<p class="w-open__text">' + esc(text) + '</p>';
+    document.body.appendChild(veil);
+    requestAnimationFrame(function () { veil.classList.add('is-on'); });
+    var closed = false;
+    function close() {
+      if (closed) return;
+      closed = true;
+      veil.classList.add('is-out');
+      setTimeout(function () {
+        if (veil.parentNode) veil.parentNode.removeChild(veil);
+        /* 표지의 브라운관 파워온은 오프닝이 다 열린 뒤에 켝니다 */
+        try { document.dispatchEvent(new Event('w-intro-closed')); } catch (e) {}
+      }, 900);
+    }
+    setTimeout(close, STATE.effect === 'fade' ? 2000 : 2700);
+    veil.addEventListener('click', close);
   }
+  window.__wpPlayOpening = function () { playOpening(true); };
 
   /* ── 4. 초대의 글 ──────────────────────────────────────────────────────── */
   function parentsLine(person) {
@@ -766,7 +768,7 @@
       '</blockquote>' : '') +
       '<div class="divider reveal" aria-hidden="true"></div>' +
       '<p class="letter reveal">' + esc(inv.message) + '</p>' +
-      '<div class="etch etch--sprig reveal" aria-hidden="true">' + etch('sprig') + '</div>' +
+      (canSketch('invitation') ? '<div class="etch etch--sprig reveal" aria-hidden="true">' + etch('sprig') + '</div>' : '') +
       '<div class="parents reveal">' +
         '<div class="parents__row"><span class="parents__side">신랑측</span>' +
           '<span class="parents__line">' + parentsLine(CFG.groom) + '</span></div>' +
@@ -814,27 +816,6 @@
   }
 
   /* ── 5. 예식 안내 (Information) ────────────────────────────────────────── */
-  /* 드레스 코드 — 테마 팔레트 점 + 안내 문장 */
-  function dressMarkup() {
-    var D = CFG.dressCode || {};
-    var line = D.line;
-    if (!line) {
-      (CFG.info || []).forEach(function (c) { if (!line && c.icon === 'dress') line = c.text; });
-    }
-    var colors = (D.colors && D.colors.length) ? D.colors : null;
-    var dots = colors ? colors.map(function (c, i) {
-      return '<li><span class="dress__dot" style="background:' + esc(c.hex) + '"></span>' +
-        '<em>' + esc(c.name || '') + '</em></li>';
-    }).join('') : ['WINE', 'NOIR', 'IVORY', 'OLIVE'].map(function (n) {
-      return '<li><span class="dress__dot"></span><em>' + n + '</em></li>';
-    }).join('');
-    return '<div class="dress reveal">' +
-      '<p class="dress__en">Dress code</p>' +
-      '<p class="dress__line">' + esc(line || '딥 톤과 크림 컬러로 맞춰 주시면\n더욱 어울리는 하루가 됩니다.') + '</p>' +
-      '<ul class="dress__dots">' + dots + '</ul>' +
-    '</div>';
-  }
-
   function renderInfo() {
     el('sec-info').style.display = '';
     var w = CFG.wedding, d = WDATE;
@@ -866,8 +847,7 @@
           '<span class="dt__sub">예식 시작</span>' +
         '</div>' +
       '</div>' +
-      '<div class="etch etch--rings reveal" aria-hidden="true">' + etch('rings') + '</div>' +
-      dressMarkup() +
+      (canSketch('info') ? '<div class="etch etch--rings reveal" aria-hidden="true">' + etch('rings') + '</div>' : '') +
       '<div class="reveal">' +
         '<button type="button" class="btn btn--fill" id="mapBtn">지도 보기</button>' +
         '<button type="button" class="btn btn--line" id="guideBtn">' + ico('info') + '식사 · 주차 안내</button>' +
@@ -1144,7 +1124,7 @@
     var target = new Date(WDATE.getFullYear(), WDATE.getMonth(), WDATE.getDate());
     var diff = Math.round((target - today) / 86400000);
     var who = esc(givenName(CFG.groom.name) + ' · ' + givenName(CFG.bride.name));
-    if (diff > 0) return who + '의 결혼식이 <b>' + diff + '</b>일 남았습니다';
+    if (diff > 0) return who + '의 결혼식이 <b>' + Math.floor(diff) + '</b>일 남았습니다';
     if (diff === 0) return '오늘이 <b>' + who + '</b>의 결혼식입니다';
     return who + '의 결혼식이 <b>' + (-diff) + '</b>일 지났습니다';
   }
@@ -1254,7 +1234,7 @@
       eyebrow('CALENDAR', '예식일') +
       countdownMarkup() +
       calendarMarkup() +
-      '<div class="etch etch--doves reveal" aria-hidden="true">' + etch('doves') + '</div>' +
+      (canSketch('day') ? '<div class="etch etch--doves reveal" aria-hidden="true">' + etch('doves') + '</div>' : '') +
       '<ul class="facts reveal">' +
         '<li class="fact"><span class="fact__label">DATE</span>' +
           '<span class="fact__value">' + esc(dateLineKR(WDATE)) + '</span></li>' +
@@ -1311,7 +1291,6 @@
     if (!A.groom && !A.bride) { el('sec-accounts').style.display = 'none'; return; }
     el('sec-accounts').innerHTML =
       eyebrow('WITH LOVE', '마음 전하실 곳') +
-      '<div class="etch etch--envelope reveal" aria-hidden="true">' + etch('envelope') + '</div>' +
       (A.note ? '<p class="accounts__note reveal">' + esc(A.note) + '</p>' : '') +
       '<div class="side-tabs reveal" role="tablist" aria-label="계좌 구분">' +
         '<button type="button" class="side-tab is-on" role="tab" aria-selected="true" data-side="groom">신랑측</button>' +
@@ -1629,9 +1608,6 @@
     });
   }
 
-  /* ── 12-2. 추가 블록 — 신청 폼 · 연락처 봉투 · 드레스코드 ──────────────── */
-  /*  섹션 순서는 데이터(sections)가 정합니다. 노드가 없으면 만들어 넣고,
-   *  applySectionLayout() 이 순서대로 다시 배치합니다. */
   function ensureSectionNode(id, label) {
     var sec = el(id);
     if (sec) return sec;
@@ -1642,98 +1618,6 @@
     var app = el('app');
     if (app) app.insertBefore(sec, el('siteFooter') || null);
     return sec;
-  }
-
-  function renderFormBlock() {
-    var F = CFG.form || {};
-    var sec = ensureSectionNode('sec-form', '신청 폼');
-    if (!F.enabled) { sec.innerHTML = ''; sec.hidden = true; return; }
-    sec.hidden = false;
-    sec.className = 'section';
-    var url = String(F.url || '').trim();
-    var external = /^https?:/i.test(url);
-    var label = F.button || (external ? '신청서 작성하기' : '참석 여부 남기기');
-    var btn = external
-      ? '<a class="blk-btn" href="' + esc(url) + '" target="_blank" rel="noopener">' +
-          '<span aria-hidden="true">✦</span>' + esc(label) + '<span aria-hidden="true">✦</span></a>'
-      : '<a class="blk-btn" href="#sec-rsvp" data-goto="sec-rsvp">' +
-          '<span aria-hidden="true">✦</span>' + esc(label) + '<span aria-hidden="true">✦</span></a>';
-    sec.innerHTML = eyebrow('Response', '참석 여부') +
-      '<div class="fb reveal">' +
-        (F.title ? '<p class="fb__title">' + esc(F.title) + '</p>' : '') +
-        (F.note ? '<p class="fb__note">' + esc(F.note) + '</p>' : '') +
-        '<div class="fb__act">' + btn + '</div>' +
-        (external ? '' : '<p class="fb__alt">이 청첩장의 참석 여부 입력으로 이동합니다.</p>') +
-      '</div>';
-    var go = $('[data-goto]', sec);
-    if (go) go.addEventListener('click', function (e) {
-      e.preventDefault();
-      var t = el(go.getAttribute('data-goto'));
-      if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  }
-
-  function renderContactCard() {
-    var C = CFG.contactcard || {};
-    var sec = ensureSectionNode('sec-contactcard', '연락처');
-    if (!C.enabled) { sec.innerHTML = ''; sec.hidden = true; return; }
-    sec.hidden = false;
-    sec.className = 'section band';
-    var tel = String(C.phone || '').replace(/[^0-9+]/g, '');
-    var who = [C.role, C.name].filter(Boolean).join(' ');
-    sec.innerHTML = eyebrow('Contacts', '연락처') +
-      '<div class="cc reveal">' +
-        (C.title ? '<p class="cc__title">' + esc(C.title) + '</p>' : '') +
-        (C.note ? '<p class="cc__note">' + esc(C.note) + '</p>' : '') +
-        '<div class="cc__env">' +
-          '<svg class="cc__svg" viewBox="0 0 280 190" aria-hidden="true" focusable="false">' +
-            '<path class="cc__flap" d="M22 104 L140 22 L258 104 Z"/>' +
-            '<rect class="cc__sheet" x="56" y="30" width="168" height="120" rx="2"/>' +
-            '<path class="cc__body" d="M22 104 H258 V168 a10 10 0 0 1 -10 10 H32 a10 10 0 0 1 -10 -10 Z"/>' +
-            '<path class="cc__fold" d="M22 104 L140 168 L258 104" fill="none"/>' +
-          '</svg>' +
-          '<span class="cc__card">' +
-            (who ? '<em class="cc__role">' + esc(who) + '</em>' : '') +
-            (tel ? '<a class="cc__phone" href="tel:' + esc(tel) + '">' + esc(C.phone) + '</a>' : '') +
-            (C.script ? '<span class="cc__love">' + esc(C.script) + '</span>' : '') +
-          '</span>' +
-        '</div>' +
-      '</div>';
-  }
-
-  function renderDressCode() {
-    var D = CFG.dresscode || {};
-    var sec = ensureSectionNode('sec-dresscode', '드레스코드');
-    if (!D.enabled) { sec.innerHTML = ''; sec.hidden = true; return; }
-    sec.hidden = false;
-    sec.className = 'section';
-    var colors = (D.colors || []).filter(function (c) { return c && /^#?[0-9a-f]{3,8}$/i.test(String(c)); }).slice(0, 3);
-    var strokes = [
-      'M10 40C14 27 30 18 50 15c18-3 40 0 54 8 9 5 8 13-3 18-14 6-34 8-52 9-16 1-30 0-35-3-4-3-5-5-4-7Z',
-      'M9 38c3-13 20-23 42-27 20-4 44-1 55 8 8 7 4 15-8 19-16 6-38 8-56 8-16 0-30-1-33-5-2-2-1-2 0-3Z',
-      'M11 41c2-14 18-22 38-25 21-3 44 1 54 10 7 7 2 14-10 18-15 5-35 7-52 7-15 0-28-1-30-6-1-2 0-3 0-4Z'
-    ];
-    sec.innerHTML = eyebrow('Dress Code', '복장 안내') +
-      '<div class="dc reveal">' +
-        (D.title ? '<p class="dc__title">' + esc(D.title) + '</p>' : '') +
-        (D.note ? '<p class="dc__note">' + esc(D.note) + '</p>' : '') +
-        '<ul class="dc__swatches">' + colors.map(function (c, i) {
-          var fid = 'dcRough' + i;
-          return '<li><span class="dc__brush">' +
-            '<svg viewBox="0 0 124 66" aria-hidden="true" focusable="false">' +
-              '<defs><filter id="' + fid + '" x="-18%" y="-24%" width="136%" height="148%">' +
-                '<feTurbulence type="fractalNoise" baseFrequency="0.05 0.09" numOctaves="2" seed="' + (i + 3) + '" result="n"/>' +
-                '<feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/>' +
-              '</filter></defs>' +
-              '<g filter="url(#' + fid + ')" transform="translate(0 9) scale(1 .8)">' +
-                '<path d="' + strokes[i % strokes.length] + '" fill="' + esc(c) + '"/>' +
-                '<path d="' + strokes[i % strokes.length] + '" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1.6" stroke-dasharray="30 160" stroke-dashoffset="-16"/>' +
-                '<path d="' + strokes[i % strokes.length] + '" fill="none" stroke="rgba(0,0,0,.16)" stroke-width="1" stroke-dasharray="18 200" stroke-dashoffset="-64"/>' +
-                '<path d="' + strokes[i % strokes.length] + '" fill="none" stroke="rgba(255,255,255,.10)" stroke-width=".8" stroke-dasharray="46 120" stroke-dashoffset="-96"/>' +
-              '</g>' +
-            '</svg></span></li>';
-        }).join('') + '</ul>' +
-      '</div>';
   }
 
   function renderProgramBlock() {
@@ -1748,7 +1632,6 @@
     main: ['sec-cover'], greeting: ['sec-invitation'],
     calendar: ['sec-day'], dday: ['sec-day'], program: ['sec-program'],
     gallery: ['sec-gallery'], venue: ['sec-info', 'sec-location'],
-    dresscode: ['sec-dresscode'], form: ['sec-form'], contactcard: ['sec-contactcard'],
     rsvp: ['sec-rsvp'], guestbook: ['sec-guestbook'], accounts: ['sec-accounts']
   };
 
@@ -1828,173 +1711,44 @@
   /*  · 내장곡 3종(피아노 · 오르골/하프 · 왈츠)을 브라우저에서 직접 연주합니다.
    *  · config.bgm.customAudioDataUrl(첨부 파일) 또는 config.bgm.url(mp3 주소)이 있으면
    *    내장곡 대신 그 음원을 재생합니다. */
+  /*  · 내장 음원 4곡(template/assets/bgm/*.mp3) 또는 직접 등록한 음원을 재생합니다.
+   *  · config.bgm.url 이 비어 있으면 재생하지 않습니다. */
   var BGM = (function () {
-    var ctx = null, master = null, timer = null, playing = false, nextTime = 0, step = 0, audioEl = null;
-    var loadedSrc = null;
+    var audioEl = null, loadedSrc = null, playing = false;
 
-    /* 4마디 코드 진행 — Cmaj7 · Am7 · Fmaj7 · G7 */
-    var PROG = [
-      [261.63, 329.63, 392.00, 493.88],
-      [220.00, 261.63, 329.63, 392.00],
-      [174.61, 220.00, 261.63, 329.63],
-      [196.00, 246.94, 293.66, 349.23]
-    ];
-
-    function initCtx() {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      if (!ctx) {
-        ctx = new AC();
-        master = ctx.createGain();
-        master.gain.value = 0.55;
-        master.connect(ctx.destination);
-      }
-      return ctx;
+    function source() {
+      return String((CFG.bgm && CFG.bgm.url) || '').trim();
     }
 
-    function note(freq, at, dur, vol, type, cut) {
-      if (!ctx) return;
-      var o = ctx.createOscillator();
-      var g = ctx.createGain();
-      var f = ctx.createBiquadFilter();
-      o.type = type || 'triangle';
-      o.frequency.value = freq;
-      f.type = 'lowpass';
-      f.frequency.value = cut || 2400;
-      g.gain.setValueAtTime(0.0001, at);
-      g.gain.linearRampToValueAtTime(vol, at + 0.035);
-      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-      o.connect(g); g.connect(f); f.connect(master);
-      o.start(at); o.stop(at + dur + 0.05);
-    }
-
-    /* 내장곡 3종 — at(step, bar) 이 그 박자의 음들을 돌려줍니다 */
-    var TRACKS = {
-      /* ① 잔잔한 피아노 아르페지오 */
-      piano: {
-        stepDur: 0.44, steps: 8,
-        at: function (step, bar) {
-          var chord = PROG[bar % 4];
-          var pat = [0, 2, 1, 3, 2, 1, 3, 2];
-          var i = step % 8;
-          var ev = [];
-          var up = (step % 16) >= 8 ? 2 : 1;
-          ev.push({ f: chord[pat[i]] * up, dur: 1.4, vol: 0.075, type: 'triangle' });
-          if (i === 0) ev.push({ f: chord[0] / 2, dur: 3.2, vol: 0.045, type: 'triangle' });
-          return ev;
-        }
-      },
-      /* ② 따뜻한 오르골 · 하프 */
-      musicbox: {
-        stepDur: 0.5, steps: 6,
-        at: function (step, bar) {
-          var chord = PROG[bar % 4];
-          var pat = [0, 2, 3, 2, 1, 2];
-          var i = step % 6;
-          var base = chord[pat[i]] * 2;
-          var ev = [
-            { f: base, dur: 1.7, vol: 0.05, type: 'sine', cut: 5200 },
-            { f: base * 2, dur: 0.8, vol: 0.016, type: 'sine', cut: 7200 }
-          ];
-          if (i === 0) ev.push({ f: chord[0] / 2, dur: 2.8, vol: 0.032, type: 'sine', cut: 1200 });
-          return ev;
-        }
-      },
-      /* ③ 로맨틱 왈츠 (3/4 박자) */
-      waltz: {
-        stepDur: 0.62, steps: 3,
-        at: function (step, bar) {
-          var chord = PROG[bar % 4];
-          var i = step % 3;
-          var ev = [];
-          if (i === 0) {
-            ev.push({ f: chord[0] / 2, dur: 1.25, vol: 0.05, type: 'triangle', cut: 900 });
-            var mel = [2, 3, 1, 3][bar % 4];
-            ev.push({ f: chord[mel] * 2, dur: 1.05, vol: 0.038, type: 'sine', cut: 3200 });
-          } else {
-            for (var k = 0; k < 3; k++) {
-              ev.push({ f: chord[k], dur: 0.55, vol: 0.016, type: 'triangle', cut: 2200 });
-            }
-          }
-          return ev;
-        }
-      }
-    };
-
-    function trackId() {
-      var id = (CFG.bgm && CFG.bgm.track) || 'piano';
-      return TRACKS[id] ? id : 'piano';
-    }
-
-    function schedule() {
-      if (!playing || !ctx) return;
-      var T = TRACKS[trackId()];
-      while (nextTime < ctx.currentTime + 0.8) {
-        var bar = Math.floor(step / T.steps);
-        var evts = T.at(step, bar);
-        for (var i = 0; i < evts.length; i++) {
-          var e = evts[i];
-          note(e.f, nextTime + (e.offset || 0), e.dur, e.vol, e.type, e.cut);
-        }
-        nextTime += T.stepDur;
-        step++;
-      }
-      timer = setTimeout(schedule, 260);
-    }
-
-    /* 첨부 음원(data URI) · mp3 주소 · 내장곡 중 무엇을 쓸지 */
-    function audioSource() {
-      var b = CFG.bgm || {};
-      var src = (b.customAudioDataUrl || '').trim() || (b.url || '').trim();
-      return src;
-    }
-
-    function startAudioFile(src) {
+    function element(src) {
       if (!audioEl || loadedSrc !== src) {
+        if (audioEl) { try { audioEl.pause(); } catch (e) {} }
         audioEl = new Audio(src);
         audioEl.loop = true;
-        audioEl.volume = 0.45;
+        audioEl.volume = 0.5;
         audioEl.preload = 'auto';
         loadedSrc = src;
       }
-      return audioEl.play();
+      return audioEl;
     }
 
     function start() {
-      if (playing) return Promise.resolve();
+      var src = source();
+      if (!src) return Promise.reject(new Error('no-source'));
+      var el2 = element(src);
       playing = true;
-      var src = audioSource();
-      if (src) {
-        return startAudioFile(src).catch(function () { playing = false; throw new Error('audio'); });
-      }
-      initCtx();
-      if (!ctx) { playing = false; return Promise.reject(new Error('no-webaudio')); }
-      var unlock = ctx.state === 'suspended' ? ctx.resume() : Promise.resolve();
-      return unlock.then(function () {
-        if (ctx.state !== 'running') {
-          playing = false;
-          throw new Error('suspended');
-        }
-        nextTime = ctx.currentTime + 0.08;
-        step = 0;
-        schedule();
-        return true;
-      });
+      var play = el2.play();
+      if (!play || !play.then) { return Promise.resolve(true); }
+      return play.then(function () { playing = true; return true; })
+        .catch(function (e) { playing = false; throw e; });
     }
 
     function stop() {
       playing = false;
-      clearTimeout(timer);
-      if (audioEl) audioEl.pause();
-      if (ctx && master) {
-        var t = ctx.currentTime;
-        master.gain.cancelScheduledValues(t);
-        master.gain.setTargetAtTime(0.0001, t, 0.15);
-        setTimeout(function () { if (master) master.gain.value = 0.55; }, 600);
-      }
+      if (audioEl) { try { audioEl.pause(); } catch (e) {} }
     }
 
-    /* 설정이 바뀌면(편집기 미리보기 등) 음원을 새로 잡습니다 */
+    /* 음원 설정이 바뀌면 새 파일로 갈아 끼웁니다 */
     function reset() {
       stop();
       if (audioEl) { try { audioEl.pause(); } catch (e) {} }
@@ -2007,51 +1761,57 @@
       stop: stop,
       reset: reset,
       isPlaying: function () { return playing; },
-      hasFile: function () { return !!audioSource(); }
+      hasFile: function () { return !!source(); }
     };
   })();
+
+  var bgmAutoplayBound = false;
+  function setupBgmAutoplay() {
+    if (bgmAutoplayBound) {
+      if (!BGM.isPlaying()) tryBgmGesture();
+      return;
+    }
+    bgmAutoplayBound = true;
+    GESTURES.forEach(function (ev) {
+      window.addEventListener(ev, tryBgmGesture, { passive: true });
+    });
+  }
+  var GESTURES = ['pointerdown', 'touchstart', 'keydown'];
+  function tryBgmGesture(e) {
+    if (!(CFG.bgm && CFG.bgm.autoplay)) return;
+    if (!BGM.hasFile()) return;
+    /* 음악 버튼을 누른 경우에는 자동 재생을 건너뜁니다(토글과 겹쳐 꺼지는 것 방지) */
+    if (e && e.target && e.target.closest && e.target.closest('#bgmBtn')) return;
+    if (BGM.isPlaying()) return;
+    BGM.start().then(function () { syncBgmBtn(); }).catch(function () {});
+  }
+
+  function syncBgmBtn() {
+    var btn = el('bgmBtn');
+    if (!btn) return;
+    var on = BGM.isPlaying();
+    btn.classList.toggle('is-playing', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.setAttribute('aria-label', on ? '배경 음악 일시정지' : '배경 음악 재생');
+  }
 
   function setupBgmButton() {
     var btn = el('bgmBtn');
     if (!btn) return;
-    var supported = !!(window.AudioContext || window.webkitAudioContext) || !!(CFG.bgm && (CFG.bgm.url || CFG.bgm.customAudioDataUrl));
-
-    var syncBtn = function () {
-      var on = BGM.isPlaying();
-      btn.classList.toggle('is-playing', on);
-      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      btn.setAttribute('aria-label', on ? '배경 음악 일시정지' : '배경 음악 재생');
-    };
 
     btn.addEventListener('click', function () {
-      if (!supported) { toast('이 브라우저에서는 음악을 재생할 수 없어요'); return; }
+      if (!BGM.hasFile()) { toast('재생할 음악이 없어요'); return; }
       // 화면에 표시된 재생 상태를 기준으로 토글합니다(자동 재생과 겹쳐도 어긋나지 않게)
       var on = btn.classList.contains('is-playing');
       if (!on) {
-        BGM.start().then(syncBtn).catch(function () { syncBtn(); toast('음악을 재생할 수 없어요'); });
+        BGM.start().then(syncBgmBtn).catch(function () { syncBgmBtn(); toast('음악을 재생할 수 없어요'); });
       } else {
         BGM.stop();
-        syncBtn();
+        syncBgmBtn();
       }
     });
 
-    if (CFG.bgm && CFG.bgm.autoplay && supported) {
-      var GESTURES = ['pointerdown', 'touchstart', 'keydown'];
-      var tryAutoplay = function (e) {
-        // 음악 버튼을 누른 경우에는 자동 재생을 건너뜁니다(토글과 겹쳐 꺼지는 것 방지)
-        if (e && e.target && e.target.closest && e.target.closest('#bgmBtn')) return;
-        BGM.start().then(function () {
-          syncBtn();
-          remove();
-        }).catch(function () { /* 다음 제스처에서 다시 시도 */ });
-      };
-      var remove = function () {
-        GESTURES.forEach(function (ev) { window.removeEventListener(ev, tryAutoplay); });
-      };
-      GESTURES.forEach(function (ev) {
-        window.addEventListener(ev, tryAutoplay, { passive: true });
-      });
-    }
+    if (CFG.bgm && CFG.bgm.autoplay) setupBgmAutoplay();
   }
 
   /* ── 14. 스크롤 등장 · 기타 ────────────────────────────────────────────── */
@@ -2147,8 +1907,8 @@
       '<div class="demo-row"><span class="demo-row__label">THEME</span>' +
         THEMES.map(function (t) { return chip('theme', t, THEME_LABEL[t]); }).join('') +
       '</div>' +
-      '<div class="demo-row demo-row--opening"><span class="demo-row__label">OPENING</span>' +
-        OPENINGS.map(function (o) { return chip('opening', o, OPENING_LABEL[o]); }).join('') +
+      '<div class="demo-row demo-row--opening"><span class="demo-row__label">TEMPLATE</span>' +
+        TEMPLATES.map(function (o) { return chip('template', o, TEMPLATE_LABEL[o]); }).join('') +
       '</div>' +
       '<div class="demo-row"><span class="demo-row__label">END</span>' +
         CLOSINGS.map(function (c) { return chip('closing', c, CLOSING_LABEL[c]); }).join('') +
@@ -2161,7 +1921,7 @@
         setClosing(b.dataset.value);
         var sc = el('sec-closing');
         if (sc) window.scrollTo({ top: sc.getBoundingClientRect().top + window.scrollY - 40, behavior: 'smooth' });
-      } else setOpening(b.dataset.value, true);
+      } else setTemplate(b.dataset.value, true);
     });
     syncDemoBar();
   }
@@ -2172,41 +1932,67 @@
     $$('.demo-chip', bar).forEach(function (b) {
       var on = (b.dataset.kind === 'theme') ? (b.dataset.value === STATE.theme)
         : (b.dataset.kind === 'closing') ? (b.dataset.value === STATE.closing)
-          : (b.dataset.value === STATE.opening);
+          : (b.dataset.value === STATE.template);
       b.classList.toggle('is-on', on);
     });
   }
 
   /* ── 17. 설정 교체 (편집기 미리보기) ─────────────────────────────────── */
-  function applyConfig(cfg) {
+  /*  바뀐 항목만 다시 그립니다 — 입력할 때마다 미리보기가 깜빡이지 않도록.
+   *  (같은 내용이면 innerHTML 을 건드리지 않습니다.) */
+  var SIG = {};
+  function changed(key, value) {
+    var sig = JSON.stringify(value);
+    if (SIG[key] === sig) return false;
+    SIG[key] = sig;
+    return true;
+  }
+  function sub(obj, keys) {
+    var o = {};
+    (keys || Object.keys(obj || {})).forEach(function (k) { o[k] = obj ? obj[k] : null; });
+    return o;
+  }
+
+  function applyConfig(cfg, opts) {
     if (!cfg || !cfg.wedding) return;
+    var o = opts || {};
+    var prevBgm = CFG && CFG.bgm ? CFG.bgm.url : '';
     CFG = cfg;
     WDATE = new Date(CFG.wedding.dateISO);
     STATE.theme = normTheme(CFG.theme && CFG.theme.mode);
-    var op = normOpening((CFG.opening && CFG.opening.style) || 'tv');
+    var tp = normTemplate((CFG.theme && CFG.theme.template) || (CFG.opening && CFG.opening.style));
     var cl = (CFG.closing && CFG.closing.style) || 'letter';
-    STATE.opening = op;
+    STATE.effect = normEffect(CFG.opening && CFG.opening.effect);
     STATE.closing = CLOSINGS.indexOf(cl) >= 0 ? cl : 'letter';
     applyTheme(STATE.theme);
+    applyTemplate(tp);
+    document.documentElement.setAttribute('data-opening-effect', STATE.effect);
+    document.documentElement.classList.toggle('no-reveal', !!CFG.preview);
     setupMeta();
-    renderCover();
-    renderInvitation();
-    renderInfo();
-    renderGallery();
-    renderDay();
-    renderLocation();
-    renderAccounts();
-    renderRsvp();
-    renderShare();
-    renderFormBlock();
-    renderContactCard();
-    renderDressCode();
-    renderProgramBlock();
-    renderClosing();
-    renderFooter();
-    applySectionLayout(CFG.sections);
+
+    if (o.coverOnly) { renderCover(); return; }
+
+    if (changed('cover', [CFG.cover, CFG.opening, CFG.groom.name, CFG.groom.englishName,
+        CFG.bride.name, CFG.bride.englishName, CFG.wedding.venue, CFG.wedding.hall,
+        CFG.wedding.dateISO, CFG.coupleLayout, CFG.sketch, tp])) renderCover();
+    if (changed('invitation', [CFG.invitation, CFG.groom, CFG.bride, CFG.wedding, CFG.sketch])) renderInvitation();
+    if (changed('info', [CFG.info, CFG.wedding, CFG.sketch])) renderInfo();
+    if (changed('gallery', CFG.gallery)) renderGallery();
+    if (changed('day', [CFG.wedding, CFG.sketch])) renderDay();
+    if (changed('location', [CFG.wedding, CFG.location])) renderLocation();
+    if (changed('accounts', [CFG.accounts, CFG.sketch])) renderAccounts();
+    if (changed('rsvp', CFG.rsvp)) renderRsvp();
+    if (changed('share', [CFG.meta, CFG.share])) renderShare();
+    if (changed('program', CFG.wedding.program)) renderProgramBlock();
+    if (changed('closing', [CFG.closing, STATE.closing, CFG.cover, CFG.groom, CFG.bride,
+        CFG.brand, CFG.sketch])) renderClosing();
+    if (changed('footer', CFG.brand)) renderFooter();
+    if (changed('sections', CFG.sections)) applySectionLayout(CFG.sections);
+    else applySectionLayout(CFG.sections);
     setupReveal();
-    BGM.reset();
+
+    /* 배경 음악은 음원이 실제로 바뀌었을 때만 다시 잡습니다 */
+    if (prevBgm !== (CFG.bgm && CFG.bgm.url)) { BGM.reset(); setupBgmAutoplay(); }
   }
   window.__weddingApplyConfig = applyConfig;
 
@@ -2220,6 +2006,9 @@
   /* ── 18. 시작 ──────────────────────────────────────────────────────────── */
   function init() {
     applyTheme(STATE.theme);
+    applyTemplate(STATE.template);
+    document.documentElement.setAttribute('data-opening-effect', STATE.effect);
+    document.documentElement.classList.toggle('no-reveal', !!CFG.preview);
     setupMeta();
     renderCover();
     renderInvitation();
@@ -2230,9 +2019,6 @@
     renderAccounts();
     renderRsvp();
     renderShare();
-    renderFormBlock();
-    renderContactCard();
-    renderDressCode();
     renderProgramBlock();
     renderClosing();
     renderFooter();

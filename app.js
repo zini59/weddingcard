@@ -452,6 +452,12 @@
       dataChanged();
       return;
     }
+    if (t.dataset.toggle) {
+      setPath(S.data, t.dataset.toggle, !!t.checked);
+      if (t.dataset.rerender === '1') { renderTab(); dataChanged(); }
+      else dataChanged();
+      return;
+    }
     if (t.dataset.path) {
       var v = (t.type === 'checkbox') ? t.checked : t.value;
       setPath(S.data, t.dataset.path, v);
@@ -501,6 +507,7 @@
       case 'csv': downloadCsv(); break;
       case 'gb-del': deleteGuestbook(id, b); break;
       case 'intro-preview': openIntroPreview(); break;
+      case 'opening-preview': openIntroPreview(); break;
       case 'greeting-suggest': suggestGreeting(); break;
       case 'venue-search': openVenueSearch(); break;
       case 'pick-cover': pickPhoto('cover'); break;
@@ -517,18 +524,23 @@
       case 'closing': setThemeValue2('closing', b.dataset.value); break;
       case 'sec-up': moveSection(+b.dataset.index, +b.dataset.index - 1); break;
       case 'sec-down': moveSection(+b.dataset.index, +b.dataset.index + 1); break;
-      case 'sec-del': removeSection(+b.dataset.index); break;
-      case 'sec-add': openSectionLibrary(); break;
-      case 'sec-edit': openBlockEditor(b.dataset.key); break;
+      case 'template': setTemplateValue(b.dataset.value); break;
+      case 'opening-effect': setOpeningEffectValue(b.dataset.value); break;
+      case 'bgm-track': setBgmTrack(b.dataset.value); break;
+      case 'bgm-test': playBgmTest(); break;
+      case 'bgm-upload': pickBgmFile(); break;
+      case 'bgm-url': setBgmByUrl(); break;
+      case 'bgm-clear': clearBgmCustom(); break;
     }
   }
 
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]');
     if (!b) return;
-    if (!S.data && ['seg', 'intro-preview', 'greeting-suggest', 'venue-search', 'pick-cover', 'pick-photos',
+    if (!S.data && ['seg', 'intro-preview', 'opening-preview', 'greeting-suggest', 'venue-search', 'pick-cover', 'pick-photos',
       'cover-url', 'photo-del', 'parent-late', 'parent-hidden', 'theme', 'opening', 'closing',
-      'sec-up', 'sec-down', 'sec-del', 'sec-add', 'sec-edit', 'preview', 'publish'].indexOf(b.dataset.act) >= 0) return;
+      'sec-up', 'sec-down', 'template', 'opening-effect', 'bgm-track',
+      'bgm-test', 'bgm-upload', 'bgm-url', 'bgm-clear', 'preview', 'publish'].indexOf(b.dataset.act) >= 0) return;
     handleAct(b, e);
   });
 
@@ -547,6 +559,134 @@
   }
   function setThemeValue2(field, v) {
     S.data.theme[field] = v;
+    renderTab();
+    dataChanged();
+  }
+  function setTemplateValue(v) {
+    S.data.theme.template = WP.normTemplate(v);
+    S.data.theme.opening = S.data.theme.template;   /* 예전 필드 호환 */
+    renderTab();
+    dataChanged();
+  }
+  function setOpeningEffectValue(v) {
+    S.data.theme.openingEffect = WP.normOpeningEffect(v);
+    renderTab();
+    dataChanged();
+  }
+
+  /* ── 배경 음악 ─────────────────────────────────────────────────────────── */
+  var bgmPreview = null;
+  function stopBgmPreview() {
+    if (bgmPreview) { try { bgmPreview.pause(); } catch (e) {} }
+    bgmPreview = null;
+  }
+  function playBgmTest() {
+    var btn = document.querySelector('[data-act="bgm-test"]');
+    if (bgmPreview && !bgmPreview.paused) {
+      stopBgmPreview();
+      if (btn) btn.textContent = '미리 듣기';
+      return;
+    }
+    stopBgmPreview();
+    var src = (S.data.bgm.customDataUrl || S.data.bgm.customUrl ||
+      (WP.bgmTrack(S.data.bgm.track).file ? WP.asset(WP.bgmTrack(S.data.bgm.track).file) : ''));
+    if (!src) { toast('재생할 음원이 없어요'); return; }
+    bgmPreview = new Audio(src);
+    window.__bgmPreviewEl = bgmPreview;
+    bgmPreview.loop = true;
+    bgmPreview.volume = 0.6;
+    if (btn) btn.textContent = '정지';
+    bgmPreview.play().catch(function () {
+      toast('음원을 재생할 수 없어요');
+      if (btn) btn.textContent = '미리 듣기';
+    });
+    bgmPreview.addEventListener('pause', function () { if (btn) btn.textContent = '미리 듣기'; });
+  }
+  function setBgmTrack(v) {
+    S.data.bgm.track = WP.bgmTrack(v).value;
+    stopBgmPreview();
+    renderTab();
+    dataChanged();
+    setTimeout(playBgmTest, 60);
+  }
+  function pickBgmFile() {
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'audio/*';
+    input.addEventListener('change', function () {
+      var f = (input.files || [])[0];
+      if (!f) return;
+      if (f.size > 12 * 1024 * 1024) { toast('12MB 이하 음원만 올릴 수 있어요'); return; }
+      toast('음원을 올리는 중…');
+      var done = function (url, name) {
+        S.data.bgm.customUrl = url || '';
+        S.data.bgm.customDataUrl = '';
+        S.data.bgm.customName = name || f.name;
+        S.data.bgm.title = f.name.replace(/\.[^.]+$/, '');
+        renderTab();
+        dataChanged();
+        toast('음원을 넣었어요');
+      };
+      var asDataUrl = function () {
+        if (f.size > 3 * 1024 * 1024) {
+          toast('3MB가 넘는 파일은 저장할 수 없어요. 음원 주소로 등록해 주세요.');
+          return;
+        }
+        var fr = new FileReader();
+        fr.onload = function () {
+          S.data.bgm.customDataUrl = String(fr.result || '');
+          S.data.bgm.customUrl = '';
+          S.data.bgm.customName = f.name;
+          S.data.bgm.title = f.name.replace(/\.[^.]+$/, '');
+          renderTab();
+          dataChanged();
+          toast('음원을 넣었어요');
+        };
+        fr.readAsDataURL(f);
+      };
+      if (S.demo || !sb) { done(URL.createObjectURL(f), f.name); return; }
+      var path = S.user.id + '/' + S.inv.id + '/bgm-' + Date.now() + '-' + f.name.replace(/[^\w.\-]/g, '_');
+      sb.storage.from('photos').upload(path, f, { upsert: true, contentType: f.type || 'audio/mpeg' })
+        .then(function (res) {
+          if (res.error) throw res.error;
+          return sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
+        })
+        .then(function (url) { done(url, f.name); })
+        .catch(asDataUrl);
+    });
+    input.click();
+  }
+  function setBgmByUrl() {
+    openModal(
+      '<p class="modal__eyebrow">BGM</p>' +
+      '<h2>음원 주소 넣기</h2>' +
+      '<p class="modal__desc">mp3 파일이 올라가 있는 주소를 붙여 넣어 주세요.</p>' +
+      '<div class="modal__body"><input class="input" id="bgmUrl" placeholder="https://…mp3" value="' + esc(S.data.bgm.customUrl || '') + '"></div>' +
+      '<div class="modal__foot"><button type="button" class="btn" data-close>취소</button>' +
+      '<button type="button" class="btn btn--dark" id="bgmUrlSave">넣기</button></div>',
+      {
+        onRender: function (root, close) {
+          $('#bgmUrlSave', root).addEventListener('click', function () {
+            var v = $('#bgmUrl', root).value.trim();
+            if (!/^https?:\/\//.test(v)) { toast('주소를 확인해 주세요'); return; }
+            S.data.bgm.customUrl = v;
+            S.data.bgm.customDataUrl = '';
+            S.data.bgm.customName = v.split('/').pop() || '직접 등록한 음원';
+            stopBgmPreview();
+            close();
+            renderTab();
+            dataChanged();
+            toast('음원 주소를 넣었어요');
+          });
+        }
+      }
+    );
+  }
+  function clearBgmCustom() {
+    S.data.bgm.customUrl = '';
+    S.data.bgm.customDataUrl = '';
+    S.data.bgm.customName = '';
+    stopBgmPreview();
     renderTab();
     dataChanged();
   }
@@ -621,7 +761,7 @@
       setTimeout(function () {
         S.inv.data = JSON.parse(JSON.stringify(S.data));
         S.inv.theme = S.data.theme.mode;
-        S.inv.opening = S.data.theme.opening;
+        S.inv.opening = S.data.theme.template;
         S.inv.closing = S.data.theme.closing;
         setSaveState('saved');
       }, 260);
@@ -633,7 +773,7 @@
     var payload = {
       data: S.data,
       theme: S.data.theme.mode,
-      opening: S.data.theme.opening,
+      opening: S.data.theme.template,
       closing: S.data.theme.closing
     };
     sb.from('invitations').update(payload).eq('id', S.inv.id).then(function (res) {
@@ -820,14 +960,26 @@
     if (panel) panel.scrollTop = 0;
   }
 
-  /* ── 인트로 ─────────────────────────────────────────────────────────────── */
+  /* ── 오프닝 (열리는 화면) ───────────────────────────────────────────────── */
   function tabIntro() {
     var on = sectionOn('intro');
-    return card('입장 인트로', switchHTML('intro.enabled', on, { section: 'intro', rerender: true }),
-      '청첩장을 열면 두 사람의 이름이 떠오른 뒤 화면이 넘어갑니다. 실제 하객에게는 한 번만 보입니다.',
-      areaF('인트로 문구', 'intro.text', { small: true, max: 120, ph: '비우면 두 사람의 이름만 나타납니다.' }) +
-      '<button type="button" class="btn btn--block" data-act="intro-preview" style="margin-top:14px">인트로 미리보기</button>'
-    );
+    var cur = S.data.theme.openingEffect || 'veil';
+    var opts = WP.OPENING_EFFECTS.map(function (e) {
+      return '<button type="button" class="oe-opt' + (cur === e.value ? ' is-on' : '') +
+        '" data-act="opening-effect" data-value="' + e.value + '">' +
+        '<span class="oe-opt__name">' + esc(e.label) + '</span>' +
+        '<small>' + esc(e.desc) + '</small></button>';
+    }).join('');
+    return card('오프닝 — 열리는 화면',
+      switchHTML('intro.enabled', on, { section: 'intro', rerender: true }),
+      '청첩장을 열 때 처음 나타나는 연출입니다. 실제 하객에게는 한 번만 보입니다.',
+      '<div class="oe-grid">' + opts + '</div>' +
+      '<div style="margin-top:16px">' +
+        areaF('오프닝 문구', 'intro.text', { small: true, max: 120, ph: '비우면 두 사람의 이름이 나타납니다.' }) +
+      '</div>' +
+      '<button type="button" class="btn btn--block" data-act="opening-preview" style="margin-top:14px">오프닝 미리보기</button>'
+    ) +
+    card('안내', '', '', '<p class="f__desc" style="margin:0">‘템플릿’ 탭에서 고른 표지·하단 디자인이 먼저 보이고, 그 위로 이 오프닝이 한 번 열립니다.</p>');
   }
 
   /* ── 메인 ───────────────────────────────────────────────────────────────── */
@@ -1079,7 +1231,7 @@
       segF('지도 폭', 'venue.mapWidth',
         [{ value: 'default', label: '기본' }, { value: 'wide', label: '조금 넓게' }, { value: 'wider', label: '넓게' }])
     ) +
-    card('추가 안내사항', '', '주차·셔틀·드레스 코드처럼 자유롭게 적어 주세요.',
+    card('추가 안내사항', '', '주차·셔틀·층 안내처럼 자유롭게 적어 주세요.',
       areaF('안내 문구', 'venue.extra', { small: true, max: 200, ph: '주차장 입구는 건물 후문 쪽에 있습니다.' })
     ) +
     card('식사 / 피로연 안내',
@@ -1172,7 +1324,7 @@
         '<label><input type="radio" name="rsvpQ" data-path="rsvp.question" value="bus"' + (r.question === 'bus' ? ' checked' : '') + '>버스 탑승 여부</label>' +
       '</div>' +
       areaF('안내 문구', 'rsvp.note', { small: true, max: 160 }) +
-      '<div style="margin-top:12px">' + textF('회신 기한', 'rsvp.deadline', { ph: '5월 1일까지 회신 부탁드립니다.' }) + '</div>'
+      '<div style="margin-top:12px">' + textF('전달 기한', 'rsvp.deadline', { ph: '5월 1일까지 알려 주세요.' }) + '</div>'
     ) +
     card('하객 화면', '', '실제 하객에게 보이는 참석 여부 화면입니다.',
       '<div style="border:1px solid #E9E6E0;border-radius:10px;padding:16px;background:#FCFBF9">' +
@@ -1224,56 +1376,89 @@
     );
   }
 
-  /* ── 테마·오프닝 ────────────────────────────────────────────────────────── */
+  /* ── 템플릿 · 테마 ─────────────────────────────────────────────────────── */
+  function templateCard() {
+    var t = S.data.theme;
+    var list = WP.TEMPLATES.map(function (o) {
+      return '<button type="button" class="tpl-opt' + (t.template === o.value ? ' is-on' : '') +
+        '" data-act="template" data-value="' + o.value + '">' +
+        '<span class="tpl-opt__view tpl-opt__view--' + o.value + '"><i></i><b></b><em></em></span>' +
+        '<span class="tpl-opt__cap">' + esc(o.label) + '<small>' + esc(o.desc) + '</small></span></button>';
+    }).join('');
+    return card('템플릿', '', '표지부터 마지막 인사까지 한 벌로 바뀝니다. 상단과 하단이 같은 무드로 이어집니다.',
+      '<div class="tpl-grid">' + list + '</div>');
+  }
+
+  function bgmCard() {
+    var b = S.data.bgm;
+    var custom = !!(b.customUrl || b.customDataUrl);
+    var tracks = WP.BGM_TRACKS.map(function (t) {
+      return '<button type="button" class="bgm-opt' + (b.track === t.value ? ' is-on' : '') +
+        '" data-act="bgm-track" data-value="' + t.value + '">' +
+        '<span class="bgm-opt__name">' + esc(t.label) + '</span>' +
+        '<small>' + esc(t.desc) + '</small></button>';
+    }).join('');
+    return card('배경 음악',
+      switchHTML('bgm.autoplay', b.autoplay !== false, { rerender: true }),
+      '내장 음원 4곡 중에 고르거나, 직접 음원 파일·주소를 등록할 수 있습니다.',
+      '<div class="bgm-grid">' + tracks + '</div>' +
+      '<div class="bgm-actions">' +
+        '<button type="button" class="btn btn--sm" data-act="bgm-test">미리 듣기</button>' +
+        '<button type="button" class="btn btn--sm" data-act="bgm-upload">음원 파일 올리기</button>' +
+        '<button type="button" class="btn btn--sm" data-act="bgm-url">음원 주소 넣기</button>' +
+      '</div>' +
+      (custom
+        ? '<div class="bgm-custom"><span><b>직접 등록한 음원</b>' + esc(b.customName || b.customUrl) + '</span>' +
+          '<button type="button" class="tinybtn" data-act="bgm-clear">빼기</button></div>'
+        : '') +
+      '<div style="margin-top:14px">' +
+        textF('곡 제목', 'bgm.title', { ph: '비우면 음원 이름으로 표시됩니다.', desc: '청첩장 플레이어 옆에 표시됩니다.' }) +
+      '</div>'
+    );
+  }
+
   function tabTheme() {
     var t = S.data.theme;
     var themes = WP.THEMES.map(function (th) {
-      var dark = th.value === 'dark' || th.value === 'wine';
       return '<button type="button" class="theme-opt' + (t.mode === th.value ? ' is-on' : '') + '" data-act="theme" data-value="' + th.value + '">' +
         '<span class="theme-opt__sw" style="display:block;background:' + th.color + ';border-bottom:1px solid #EFEDE8"></span>' +
-        '<span class="theme-opt__cap" style="color:' + (dark ? '#1C1B19' : '#1C1B19') + '">' + esc(th.label) +
+        '<span class="theme-opt__cap" style="color:#1C1B19">' + esc(th.label) +
         '<small>' + esc(th.desc) + '</small></span></button>';
     }).join('');
 
-    var openings = WP.OPENINGS.map(function (o) {
-      return '<button type="button" class="pill' + (t.opening === o.value ? ' is-on' : '') + '" data-act="opening" data-value="' + o.value + '">' + esc(o.label) + '</button>';
+    var parts = WP.SKETCH_PARTS.map(function (p2) {
+      var on = S.data.sketch[p2.key] !== false;
+      return '<label class="check check--inline"><input type="checkbox" data-path="sketch.' + p2.key + '"' +
+        (on ? ' checked' : '') + ' data-rerender="1"><span>' + esc(p2.label) + '</span></label>';
     }).join('');
 
     var closings = WP.CLOSINGS.map(function (c) {
       return '<button type="button" class="pill' + (t.closing === c.value ? ' is-on' : '') + '" data-act="closing" data-value="' + c.value + '">' + esc(c.label) + '</button>';
     }).join('');
 
-    return card('테마', '', '청첩장 전체의 종이 색과 글자 색입니다.',
+    var sketchOn = S.data.sketch.enabled !== false;
+
+    return templateCard() +
+    card('테마', '', '청첩장 전체의 종이 색과 글자 색입니다. 템플릿 위에 색만 바뀝니다.',
       '<div class="theme-grid">' + themes + '</div>'
     ) +
-    card('오프닝', '', '청첩장을 열었을 때 가장 먼저 보이는 첫 장면입니다.',
-      '<div class="pill-grid">' + openings + '</div>'
+    card('스케치 아이콘',
+      switchHTML('sketch.enabled', sketchOn, { rerender: true }),
+      '판화 느낌의 일러스트(꽃가지·비둘기·반지·리본)를 켜고 끕니다.',
+      sketchOn ? '<div class="sketch-parts">' + parts + '</div>' : ''
     ) +
     card('클로징', '', '마지막 인사 화면입니다.',
       '<div class="pill-grid">' + closings + '</div>'
     ) +
-    card('배경 음악', '', '',
-      textF('곡 제목', 'bgm.title', { ph: 'Spring Letter', desc: '내장곡(피아노·오르간·왈츠)이 제목과 함께 재생됩니다. 하객이 화면을 눌러야 시작됩니다.' })
-    );
+    bgmCard();
   }
 
   /* ── 항목 구성 ──────────────────────────────────────────────────────────── */
-  function blockMeta(key) {
-    return (WP.SECTIONS || []).filter(function (m) { return m.key === key; })[0] || null;
-  }
-  function hasBlockEditor(key) {
-    return ['form', 'contactcard', 'dresscode'].indexOf(key) >= 0;
-  }
-
   function tabSections() {
     var rows = S.data.sections.map(function (s, i) {
       return '<div class="sec-item' + (s.enabled ? '' : ' is-off') + '" data-index="' + i + '" draggable="true">' +
         '<span class="sec-item__handle" aria-hidden="true">⋮⋮</span>' +
-        '<span class="sec-item__name">' + esc(s.label) +
-          (s.opt ? '<em class="sec-item__tag">블록</em>' : '') + '</span>' +
-        (hasBlockEditor(s.key)
-          ? '<button type="button" class="tinybtn sec-item__edit" data-act="sec-edit" data-key="' + s.key + '">내용</button>'
-          : '') +
+        '<span class="sec-item__name">' + esc(s.label) + '</span>' +
         (s.fixed
           ? '<span class="sec-item__fixed">필수</span>'
           : switchHTML('', s.enabled, { section: s.key, rerender: true })) +
@@ -1281,153 +1466,28 @@
           '<button type="button" class="tinybtn" data-act="sec-up" data-index="' + i + '" aria-label="위로">↑</button>' +
           '<button type="button" class="tinybtn" data-act="sec-down" data-index="' + i + '" aria-label="아래로">↓</button>' +
         '</span>' +
-        (s.fixed ? '' :
-          '<button type="button" class="tinybtn sec-item__del" data-act="sec-del" data-index="' + i + '" aria-label="삭제">✕</button>') +
       '</div>';
     }).join('');
 
-    var left = (WP.SECTIONS || []).filter(function (m) {
-      return !sectionsOf(m.key);
-    }).length;
-
-    return card('섹션 구성', '', '드래그하거나 ↑↓로 순서를 바꾸고, 토글로 켜고 끕니다. ✕를 누르면 목록에서 빠지고 [섹션 추가]로 다시 넣을 수 있어요. 메인·초대문구는 필수입니다.',
-      '<div class="section-list">' + rows + '</div>' +
-      '<div class="sec-add"><button type="button" class="btn btn--line" data-act="sec-add">＋ 섹션 추가</button>' +
-        (left ? '<span class="sec-add__hint">넣을 수 있는 블록 ' + left + '개</span>' : '') +
-      '</div>'
+    return card('섹션 구성', '', '드래그하거나 ↑↓로 순서를 바꾸고, 토글로 켜고 끕니다. 메인·초대문구는 필수입니다.',
+      '<div class="section-list">' + rows + '</div>'
     ) +
-    card('추가 블록 안내', '', '',
-      '<ul class="tips">' +
-        '<li><b>신청 폼</b> — 구글폼 등 외부 신청서 링크를 버튼으로 겁니다. 주소를 비우면 이 청첩장의 참석 여부 입력으로 연결됩니다.</li>' +
-        '<li><b>연락처 봉투</b> — 봉투 그림과 함께 담당자 전화번호를 보여 줍니다. 번호를 누르면 바로 전화가 걸립니다.</li>' +
-        '<li><b>드레스코드 스와치</b> — 붓 터치 색 견본 2~3개와 안내 문구를 함께 둡니다.</li>' +
+    card('알아두기', '', '', '<ul class="tips">' +
+      '<li>끈 섹션은 청첩장에 나오지 않고, 켜면 다시 원래 자리에 나타납니다.</li>' +
+      '<li>사진·계좌처럼 내용이 비어 있는 섹션은 청첩장에서 자동으로 숨겨집니다.</li>' +
       '</ul>');
   }
 
-  /* 섹션 추가 — 아직 목록에 없는 블록·항목을 원하는 위치에 끼워 넣습니다 */
-  function openSectionLibrary() {
-    var avail = (WP.SECTIONS || []).filter(function (m) { return !sectionsOf(m.key) || !sectionsOf(m.key).fixed; })
-      .filter(function (m) { return !sectionsOf(m.key); });
-    if (!avail.length) { toast('넣을 수 있는 섹션이 없어요.'); return; }
-
-    var anchors = '<option value="end">맨 아래에 추가</option>' +
-      S.data.sections.map(function (s, i) {
-        return '<option value="' + i + '">‘' + esc(s.label) + '’ 아래에 추가</option>';
-      }).join('');
-
-    var items = avail.map(function (m) {
-      return '<button type="button" class="lib-item" data-lib="' + m.key + '">' +
-        '<span class="lib-item__name">' + esc(m.label) +
-          (m.opt ? '<em class="lib-item__tag">새 블록</em>' : '') + '</span>' +
-        '<span class="lib-item__desc">' + esc(m.desc || (SECTION_HINT[m.key] || '')) + '</span>' +
-        '<span class="lib-item__add">추가</span>' +
-      '</button>';
-    }).join('');
-
-    openModal(
-      '<p class="modal__sub">SECTION</p>' +
-      '<h2 class="modal__title">섹션 추가</h2>' +
-      '<p class="modal__body-txt">넣을 위치를 고른 뒤 항목을 누르세요. 넣은 다음에도 ↑↓·드래그로 옮길 수 있습니다.</p>' +
-      '<label class="f"><span class="f__label">위치</span>' +
-        '<select class="select" id="secAnchor">' + anchors + '</select></label>' +
-      '<div class="lib-list">' + items + '</div>',
-      { onRender: function (root, close) {
-          root.querySelectorAll('[data-lib]').forEach(function (b) {
-            b.addEventListener('click', function () {
-              var sel = document.getElementById('secAnchor');
-              var at = sel && sel.value !== 'end' ? +sel.value + 1 : S.data.sections.length;
-              addSection(b.getAttribute('data-lib'), at);
-              close();
-            });
-          });
-        } }
-    );
-  }
-
-  var SECTION_HINT = {
-    calendar: '예식일 달력', dday: '남은 날짜 카운트다운',
-    program: '예식 당일 시간표', gallery: '사진 모음',
-    venue: '예식장 안내 · 오시는 길', meal: '식사 · 피로연 안내',
-    contacts: '축하 연락하기 버튼', rsvp: '참석 여부 입력 폼',
-    guestbook: '하객 방명록', accounts: '축하금 계좌 안내',
-    intro: '첫 화면 인트로', bgm: '배경 음악 버튼'
-  };
-
-  function addSection(key, at) {
-    var meta = blockMeta(key);
-    if (!meta || sectionsOf(key)) return;
-    var row = { key: meta.key, label: meta.label, enabled: true, fixed: !!meta.fixed, opt: !!meta.opt };
-    if (at == null || at > S.data.sections.length) at = S.data.sections.length;
-    /* '맨 아래'는 화면에 나오는 섹션 끝을 뜻합니다 — 인트로·BGM 토글 앞에 넣습니다 */
-    while (at > 0 && ['intro', 'bgm'].indexOf(S.data.sections[at - 1].key) >= 0) at--;
-    S.data.sections.splice(at, 0, row);
-    S.data.sectionsEdited = true;
-    if (meta.block && S.data[meta.block]) S.data[meta.block].enabled = true;
-    renderTab();
-    dataChanged();
-    toast('‘' + meta.label + '’ 섹션을 넣었어요.');
-    if (hasBlockEditor(key)) setTimeout(function () { openBlockEditor(key); }, 260);
-  }
-
-  function removeSection(index) {
-    var s = S.data.sections[index];
-    if (!s || s.fixed) return;
-    S.data.sections.splice(index, 1);
-    S.data.sectionsEdited = true;
-    if (blockMeta(s.key) && blockMeta(s.key).block && S.data[blockMeta(s.key).block]) {
-      S.data[blockMeta(s.key).block].enabled = false;
-    }
-    renderTab();
-    dataChanged();
-    toast('‘' + s.label + '’ 섹션을 목록에서 뺐어요.');
-  }
-
-  /* 블록 내용 편집 */
-  function openBlockEditor(key) {
-    var html = '';
-    if (key === 'form') {
-      html = textF('제목', 'form.title', { ph: '참석 여부와 식사 선택' }) +
-        areaF('안내 문장', 'form.note', { ph: '5월 1일까지 아래 신청서로 알려 주세요.', max: 300, desc: '줄바꿈이 그대로 살아납니다.' }) +
-        textF('버튼 문구', 'form.button', { ph: '신청서 작성하기' }) +
-        textF('신청서 주소', 'form.url', { type: 'url', ph: 'https://forms.gle/...', desc: '구글폼·네이버폼 등 외부 신청서 주소. 비우면 이 청첩장의 RSVP로 연결됩니다.' });
-    } else if (key === 'contactcard') {
-      html = textF('스크립트 제목', 'contactcard.title', { ph: '(비우면 ‘Contacts’만 나옵니다)' }) +
-        areaF('안내 문장', 'contactcard.note', { ph: '궁금한 점은 편하게 연락 주세요.', max: 200 }) +
-        textF('담당 구분', 'contactcard.role', { ph: '신랑' }) +
-        textF('이름', 'contactcard.name', { ph: '김도윤' }) +
-        textF('전화번호', 'contactcard.phone', { ph: '010-0000-0000', inputmode: 'tel', desc: '번호를 누르면 바로 전화가 걸립니다.' }) +
-        textF('마무리 레터링', 'contactcard.script', { ph: 'with love' });
-    } else if (key === 'dresscode') {
-      var cols = S.data.dresscode.colors || [];
-      html = textF('스크립트 제목', 'dresscode.title', { ph: '(비우면 제목 없이 나옵니다)' }) +
-        areaF('안내 문장', 'dresscode.note', { ph: '특별한 날, 함께 어울리는 색으로 와 주시면 더없이 기쁘겠습니다.', max: 200 }) +
-        '<div class="f"><span class="f__label">견본 색 (2~3개)</span><div class="swatch-row">' +
-          [0, 1, 2].map(function (i) {
-            return '<label class="swatch"><input type="color" data-path="dresscode.colors.' + i + '" value="' + esc(cols[i] || '#E7DED0') + '">' +
-              '<span>색 ' + (i + 1) + '</span></label>';
-          }).join('') +
-        '</div><span class="f__desc">색을 누르면 팔레트가 열립니다. 쓰지 않는 칸은 같은 색으로 두면 됩니다.</span></div>';
-    }
-    openModal(
-      '<p class="modal__sub">BLOCK</p>' +
-      '<h2 class="modal__title">' + esc((blockMeta(key) || {}).label || '블록') + ' 내용</h2>' +
-      '<div class="modal__form">' + html + '</div>' +
-      '<div class="modal__foot"><button type="button" class="btn" data-close>닫기</button></div>'
-    );
-  }
-
-  /* ── 인트로 미리보기 ───────────────────────────────────────────────────── */
+  /* ── 오프닝 미리보기 ───────────────────────────────────────────────────── */
   function openIntroPreview() {
-    var c = S.data.couple;
-    var text = S.data.intro.text || (c.groomName + ' · ' + c.brideName);
-    openModal(
-      '<p class="modal__eyebrow">INTRO</p><h2>입장 인트로</h2>' +
-      '<div style="margin-top:18px;height:340px;border-radius:10px;background:#141312;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px">' +
-        '<p style="font-family:\'Noto Serif KR\',serif;color:#F4EFE6;font-size:18px;line-height:1.9;white-space:pre-line;animation:introFade 2.4s ease both">' + esc(text) + '</p>' +
-      '</div>' +
-      '<style>@keyframes introFade{0%{opacity:0;transform:translateY(10px)}35%,100%{opacity:1;transform:none}}</style>' +
-      '<div class="modal__foot"><button type="button" class="btn" data-close>닫기</button></div>'
-    );
+    var frame = document.getElementById('previewFrame');
+    if (!frame || !frame.contentWindow) { toast('미리보기를 먼저 불러와 주세요'); return; }
+    if (sectionOn('intro') === false) { toast('오프닝이 꺼져 있어요. 먼저 켜 주세요.'); return; }
+    pushPreview();
+    setTimeout(function () {
+      try { frame.contentWindow.postMessage({ type: 'wedding-play-opening' }, '*'); } catch (e) {}
+      toast('왼쪽 미리보기에서 오프닝을 재생합니다');
+    }, 150);
   }
 
   /* ── 문구 추천 ─────────────────────────────────────────────────────────── */
@@ -1572,7 +1632,7 @@
       expires_at: expires,
       data: S.data,
       theme: S.data.theme.mode,
-      opening: S.data.theme.opening,
+      opening: S.data.theme.template,
       closing: S.data.theme.closing
     }).eq('id', S.inv.id).then(function (res) {
       if (res.error) {

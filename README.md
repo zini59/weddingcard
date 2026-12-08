@@ -2,6 +2,22 @@
 
 아워스페이퍼와 같은 형태의 모바일 청첩장 서비스 화면입니다. 백엔드는 Supabase(`ucdeodksgjkwmfqojib`)에 이미 세팅되어 있고, 이 폴더는 그 위에서 도는 정적 사이트입니다.
 
+
+## 2026-12-08 v5 — 템플릿 4종 · 오프닝 분리
+
+- **템플릿 4종**(`tv` 레트로 TV · `editorial` 에디토리얼 · `lettering` 레터링 · `noir` 느와르):
+  표지뿐 아니라 초대의 글·예식 안내·갤러리·마음 전하기·마무리까지 하단 영역이 한 벌로 바뀝니다.
+  (`template/templates.css` 가 템플릿별 레이어, `html[data-template="…"]` 로 전환)
+- **오프닝 4종**(`veil` · `curtain` · `fade` · `none`): 청첩장을 열 때 처음 나타나는 '열리는 화면'.
+  표지/하단을 정하는 '템플릿'과 이름을 분리했습니다. (데이터: `theme.template`, `theme.openingEffect`)
+- **배경음악 4곡 내장** (`template/assets/bgm/*.mp3`, 각 45초 루프) + 직접 등록(파일 업로드 · 주소).
+- **스케치 아이콘 켜고 끄기** — 전체 토글 + 자리별(표지·초대의 글·예식 안내·예식일·마무리) 선택.
+- 삭제: 레트로 스냅 · 빈티지 저널 · 드레스코드 · 추가 블록(섹션 추가). 예전 데이터의 `snap/frame/journal/type` 값은
+  `tv/editorial/lettering` 으로 자동 변환됩니다(`data-model.js` 의 `TEMPLATE_ALIAS`).
+- 레트로 TV 프레임을 새로 제작(버튼 2개 · 앤틱 브론즈 · 플루티드 다이얼 · OPEN INVITATION 버튼 제거).
+  원본·이전 프레임은 `tools/tv-frame/backup/` 에 보관.
+- 활자는 필기체(Pinyon Script)를 빼고 Cormorant Garamond 세리프 이탤릭으로 통일, 작은 글씨를 12~15px 로 올렸습니다.
+
 ## 파일 구성
 
 ```

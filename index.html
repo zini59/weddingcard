@@ -82,7 +82,7 @@
     font-size:6.5px;letter-spacing:.24em;color:rgba(244,239,230,.82);padding-bottom:8px;border-bottom:1px solid rgba(244,239,230,.28)}
   .phone__body{position:absolute;z-index:2;left:20px;right:20px;bottom:26px}
   .phone__script{margin:0 0 4px;font-family:var(--serif);font-style:italic;font-size:8.5px;letter-spacing:.2em;color:rgba(244,239,230,.75);text-align:center;text-transform:uppercase}
-  .phone__names{font-family:'Pinyon Script',cursive;font-weight:400;font-size:29px;line-height:1.1;letter-spacing:0;color:#FBF6EC;text-align:center}
+  .phone__names{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:500;font-size:29px;line-height:1.1;letter-spacing:0;color:#FBF6EC;text-align:center}
   .phone__kr{margin:6px 0 0;font-size:7px;letter-spacing:.28em;color:rgba(244,239,230,.8);text-align:center}
   .phone__date{margin:10px 0 0;padding-top:8px;border-top:1px solid rgba(244,239,230,.24);
     font-size:7px;letter-spacing:.16em;color:rgba(244,239,230,.85);text-align:left}
@@ -106,16 +106,16 @@
   .theme__cap{padding:11px 12px 13px;font-size:12px;color:var(--ink-soft);border-top:1px solid var(--line-soft)}
   .theme__cap small{display:block;color:var(--ink-mute);font-size:10.5px;margin-top:2px;letter-spacing:0}
 
-  .opening-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:34px}
+  .opening-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:34px}
   .opening{display:block}
   .opening img{width:100%;aspect-ratio:390/844;object-fit:cover;border:1px solid var(--line);background:var(--paper-2)}
   .opening__cap{display:block;margin-top:10px;font-size:12.5px;color:var(--ink)}
   .opening__cap small{display:block;margin-top:3px;font-size:10.5px;color:var(--ink-mute);letter-spacing:0}
   @media (max-width:900px){
-    .opening-grid{grid-template-columns:repeat(3,1fr);gap:12px}
+    .opening-grid{grid-template-columns:repeat(2,1fr);gap:12px}
   }
   @media (max-width:520px){
-    .opening-grid{grid-template-columns:repeat(2,1fr)}
+    .opening-grid{grid-template-columns:repeat(2,1fr);gap:10px}
   }
 
   /* pricing */
@@ -158,7 +158,7 @@
   }
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,300;0,500;1,400&family=Noto+Serif+KR:wght@200;300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;1,400&family=Noto+Serif+KR:wght@200;300;400&display=swap" rel="stylesheet">
 </head>
 <body>
 
@@ -238,8 +238,8 @@
   <section class="section" id="templates">
     <div class="wrap">
       <p class="eyebrow">Templates</p>
-      <h2>가을·겨울 네 가지 딥 컬러, 여섯 가지 첫 장면</h2>
-      <p class="sub">딥 와인·블랙·딥그린·딥네이비에 크림을 겹친 컬러 블로킹. 그 위에 스크립트 레터링과 판화 스케치로 밀도를 냅니다.</p>
+      <h2>가을·겨울 네 가지 딥 컬러, 네 가지 템플릿</h2>
+      <p class="sub">표지부터 초대의 글·예식 안내·갤러리·마음 전하기·마무리까지, 템플릿 한 벌이 같은 무드로 이어집니다. 테마 색과 오프닝 연출은 따로 고릅니다.</p>
       <div class="themes">
         <div class="theme">
           <div class="theme__sw" style="background:#4E1218;color:#F5EFE6">WINE</div>
@@ -272,28 +272,20 @@
       </div>
       <div class="opening-grid">
         <a class="opening" href="template/preview.html?opening=tv">
-          <img src="assets/openings/tv.jpg" alt="레트로 TV 오프닝 미리보기">
-          <span class="opening__cap">레트로 TV<small>브라운관 화면 속 사진 · 기본</small></span>
+          <img src="assets/openings/tv.jpg" alt="레트로 TV 템플릿 미리보기">
+          <span class="opening__cap">레트로 TV<small>브라운관 · 아날로그 티켓 · 기본</small></span>
         </a>
         <a class="opening" href="template/preview.html?opening=editorial">
-          <img src="assets/openings/editorial.jpg" alt="에디토리얼 오프닝 미리보기">
-          <span class="opening__cap">에디토리얼<small>사진 위 스크립트 레터링</small></span>
+          <img src="assets/openings/editorial.jpg" alt="에디토리얼 템플릿 미리보기">
+          <span class="opening__cap">에디토리얼<small>잡지 화보 · 얇은 괘선</small></span>
         </a>
-        <a class="opening" href="template/preview.html?opening=frame">
-          <img src="assets/openings/frame.jpg" alt="페이퍼 프레임 오프닝 미리보기">
-          <span class="opening__cap">빈티지 저널<small>The WEDDING day · 크림 블록</small></span>
-        </a>
-        <a class="opening" href="template/preview.html?opening=type">
-          <img src="assets/openings/type.jpg" alt="타이포그래피 오프닝 미리보기">
-          <span class="opening__cap">레터링<small>사진 없는 활자 표지</small></span>
-        </a>
-        <a class="opening" href="template/preview.html?opening=snap">
-          <img src="assets/openings/snap.jpg" alt="스냅 오프닝 미리보기">
-          <span class="opening__cap">레트로 스냅<small>폴라로이드 · 모노 톤</small></span>
+        <a class="opening" href="template/preview.html?opening=lettering">
+          <img src="assets/openings/lettering.jpg" alt="레터링 템플릿 미리보기">
+          <span class="opening__cap">레터링<small>클래식 초대장 · 이중 테두리</small></span>
         </a>
         <a class="opening" href="template/preview.html?opening=noir">
-          <img src="assets/openings/noir.jpg" alt="느와르 오프닝 미리보기">
-          <span class="opening__cap">느와르<small>딥 컬러 블록 · 얇은 괘선</small></span>
+          <img src="assets/openings/noir.jpg" alt="느와르 템플릿 미리보기">
+          <span class="opening__cap">느와르<small>다크 시네마 · 하이콘트라스트</small></span>
         </a>
       </div>
     </div>
@@ -310,7 +302,7 @@
           <p class="price__amount">가격 준비 중<small>곧 안내드릴게요</small></p>
           <ul>
             <li>청첩장 1건 · 원하는 주소로 발행</li>
-            <li>테마 7종 · 오프닝 6종 · 클로징 3종</li>
+            <li>테마 7종 · 템플릿 4종 · 오프닝 4종 · 클로징 3종</li>
             <li>참석 응답 · 방명록 · 마음 전하기</li>
             <li>응답 엑셀(CSV) 내려받기</li>
           </ul>
